@@ -58,8 +58,8 @@ test('creates an item with N, with its kind, priority, labels and steps', async 
   await dialog.getByLabel('Steps · optional, one per line').fill('Reproduce on a device\nRound in cents');
   await page.keyboard.press('Control+Enter');
 
-  await expect(page).toHaveURL(/\/projects\/pocket-budget\?item=PB-7$/);
-  const text = file('projects/pocket-budget/items/PB-7.md');
+  await expect(page).toHaveURL(/\/projects\/pocket-budget\?item=PB-10$/);
+  const text = file('projects/pocket-budget/items/PB-10.md');
   for (const line of ['kind: bug', 'status: todo', 'priority: high', 'labels: [ios, money]', '- [ ] Reproduce on a device']) expect(text).toContain(line);
 });
 
@@ -68,8 +68,8 @@ test('adds a task at the foot of a column', async ({ page }) => {
   await page.getByRole('button', { name: '+ Add to Backlog' }).click();
   await page.getByRole('textbox', { name: 'New task in Backlog' }).fill('Export to CSV');
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('region', { name: 'Backlog' }).locator('[data-id="PB-8"]')).toContainText('Export to CSV');
-  expect(file('projects/pocket-budget/items/PB-8.md')).toContain('status: backlog');
+  await expect(page.getByRole('region', { name: 'Backlog' }).locator('[data-id="PB-11"]')).toContainText('Export to CSV');
+  expect(file('projects/pocket-budget/items/PB-11.md')).toContain('status: backlog');
 });
 
 test('writes in the journal with Ctrl Enter and links the items it mentions', async ({ page }) => {
@@ -108,7 +108,7 @@ test('moves an inbox item to a project', async ({ page }) => {
   await page.getByRole('radio', { name: /Bakery site/ }).check();
   await page.getByRole('button', { name: 'Move to Bakery site' }).click();
   await expect(page.getByRole('heading', { name: 'Inbox clear' })).toBeVisible();
-  expect(file('projects/bakery-site/items/BS-6.md')).toContain('aliases: [IN-1]');
+  expect(file('projects/bakery-site/items/BS-8.md')).toContain('aliases: [IN-1]');
 });
 
 test('turns an idea into a project', async ({ page }) => {
