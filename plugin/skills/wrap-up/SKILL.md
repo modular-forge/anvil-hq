@@ -1,8 +1,7 @@
 ---
 name: wrap-up
-description: Close a work session. Bring the project's anvil items up to date with what was done (steps, statuses with evidence, new follow-ups, a journal note) after the user approves the list, and remind them to push.
+description: Close a work session. Bring the project's anvil items up to date with what was done (steps, statuses with evidence, new follow-ups, a journal note) after the user approves the list, and remind them to push. Use when the user says they are done for the day, are stopping work, or are switching to another project or conversation, in any language.
 argument-hint: "[project id]"
-disable-model-invocation: true
 allowed-tools: Bash(anvil briefing) Bash(anvil briefing *) Bash(anvil item list *) Bash(anvil item show *) Bash(anvil audit) Bash(anvil audit *) Bash(git status) Bash(git status *) Bash(git log *)
 ---
 

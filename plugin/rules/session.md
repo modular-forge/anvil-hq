@@ -20,5 +20,8 @@ anvil tracks the work. Keep it true while you work, not only at the end.
 - **Say where the focus is.** When you first report on the work, if this project is not first
   in the order of focus above, say which project is. When an item is closed and the next
   priority is in another project, say so and suggest a new session in that project's folder.
+- **Wrap up when the user stops.** When the user says they are done for the day, or are
+  switching to another project or conversation, run the wrap-up skill (`/anvil:wrap-up`) before
+  anything else: it proposes the updates and applies only what the user approves.
 - The user may have changed items on the board: read an item again before you change it. Never
   push the data space; remind the user instead.
