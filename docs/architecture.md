@@ -353,8 +353,12 @@ the version of anvil the user installed and adds no second way to change data.
   `/anvil:wrap-up` and `/anvil:review`. Their `allowed-tools` pre-approve read-only commands
   only (`anvil briefing`, `item list`, `audit`…, `git log`, `gh pr view`…), which
   `test/plugin.test.ts` enforces; writes go through the normal permission prompt, and the
-  instructions make Claude list the exact commands and wait for the user's yes. Wrap-up and
-  review can only be called by the user (`disable-model-invocation`).
+  instructions make Claude list the exact commands and wait for the user's yes. Review can
+  only be called by the user (`disable-model-invocation`). Wrap-up can also be started by Claude:
+  no hook can tell that the user is stopping (`SessionEnd` runs after the conversation, without
+  the model), so its description and a session rule make Claude run it when the user says they
+  are done for the day or switching project. That depends on the model noticing; typing
+  `/anvil:wrap-up` always works. Either way it writes nothing until the user approves the list.
 - **`agents/auditor.md`** (`anvil:auditor`): `/anvil:review` runs as this subagent
   (`context: fork`), which is how the skill's pre-approved commands reach it. It starts from
   `anvil validate` and `anvil audit --json`, adds checks that need judgement against git and

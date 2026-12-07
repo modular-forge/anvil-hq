@@ -168,7 +168,8 @@ or, inside a session, `/plugin install anvil --marketplace modular-forge/anvil-h
 - **`/anvil:status`**: where the project stands, with what has probably fallen behind.
 - **`/anvil:wrap-up`**: closes a session. Claude proposes the updates (steps, statuses with real
   evidence, follow-ups, a journal note), applies the ones you approve with the CLI, and reminds
-  you to push. It never pushes.
+  you to push. It never pushes. Claude also starts it when you say you are done for the day or
+  switching project; type the command to be sure it runs.
 - **`/anvil:review`**: a read-only auditor (`anvil audit` plus checks against git and GitHub,
   such as a merged pull request whose item is still open) reports what has drifted, with the
   command that fixes each finding; nothing changes until you say which to apply.

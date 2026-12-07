@@ -62,9 +62,16 @@ describe('plugin manifests', () => {
     }
   });
 
-  it('keeps the commands that change things for the user to call', () => {
-    assert.equal(frontmatter(join(PLUGIN, 'skills', 'wrap-up', 'SKILL.md'))['disable-model-invocation'], 'true');
+  it('keeps the review for the user to call', () => {
     assert.equal(frontmatter(join(PLUGIN, 'skills', 'review', 'SKILL.md'))['disable-model-invocation'], 'true');
+  });
+
+  it('lets Claude start the wrap-up when the user stops, which still asks before writing', () => {
+    const wrapUp = frontmatter(join(PLUGIN, 'skills', 'wrap-up', 'SKILL.md'));
+    assert.equal(wrapUp['disable-model-invocation'], undefined);
+    assert.match(wrapUp['description'] ?? '', /done for the day/);
+    assert.match(wrapUp['description'] ?? '', /switching to another project/);
+    assert.match(readFileSync(join(PLUGIN, 'skills', 'wrap-up', 'SKILL.md'), 'utf8'), /Nothing is written before the user says yes/);
   });
 
   it('runs the review as the auditor, which exists', () => {
@@ -114,7 +121,7 @@ describe('the session start hook', () => {
     const named = [...rules.matchAll(/`anvil ([a-z]+(?: [a-z]+)?)/g)].map((m) => m[1] ?? '');
     assert.ok(named.length >= 4, 'the rules show the commands to use');
     for (const name of named) assert.ok(COMMAND_NAMES.includes(name), `"anvil ${name}" is a command`);
-    for (const rule of ['Tie the work to an item', 'Keep the item live', 'Ask first', 'One project per session', 'Say where the focus is']) {
+    for (const rule of ['Tie the work to an item', 'Keep the item live', 'Ask first', 'One project per session', 'Say where the focus is', 'Wrap up when the user stops']) {
       assert.ok(rules.includes(`**${rule}`), rule);
     }
     assert.ok(rules.split('\n').length <= 30, 'short: every session pays for it');
