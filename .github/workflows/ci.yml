@@ -78,3 +78,44 @@ jobs:
           tar -xzf gitleaks.tar.gz gitleaks
       - name: Scan the whole history
         run: ./gitleaks git --redact --no-banner --verbose .
+
+  # Static checks of the workflows themselves: expressions, job and step references, action
+  # inputs, and the run: scripts through shellcheck. Runs nothing from the workflows.
+  actionlint:
+    name: actionlint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Pinned by version and SHA-256 (from the release's actionlint_<version>_checksums.txt).
+      # Dependabot does not update it: change both values together, to a release at least 7 days old.
+      - name: Install actionlint
+        env:
+          VERSION: 1.7.12
+          SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+        run: |
+          set -euo pipefail
+          file="actionlint_${VERSION}_linux_amd64.tar.gz"
+          curl -fsSL --max-time 60 -o "$RUNNER_TEMP/$file" \
+            "https://github.com/rhysd/actionlint/releases/download/v${VERSION}/${file}"
+          echo "${SHA256}  $RUNNER_TEMP/$file" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/$file" -C "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint" -version
+      - name: Lint the workflows
+        run: |
+          set -euo pipefail
+          # Without shellcheck on the PATH, actionlint skips the run: scripts without a word.
+          if ! command -v shellcheck > /dev/null; then
+            echo "::error::shellcheck is not installed on the runner"
+            exit 1
+          fi
+          echo "shellcheck $(shellcheck --version | sed -n 's/^version: //p')"
+          # One error per line, as an annotation on the file and line. The \n is left bare on
+          # purpose: actionlint turns it into a line break before reading the template. The single
+          # quotes are on purpose too: $err belongs to the template, not to bash.
+          # shellcheck disable=SC2016
+          "$RUNNER_TEMP/actionlint" -format '{{range $err := .}}::error file={{$err.Filepath}},line={{$err.Line}},col={{$err.Column}}::{{$err.Message}} [{{$err.Kind}}]\n{{end}}'
