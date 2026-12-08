@@ -108,9 +108,30 @@ test('moves around with the keyboard and lists the shortcuts', async ({ page }) 
   await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
 });
 
+test('scrolls the detail panel to its end beside the board', async ({ page }) => {
+  const steps = ['Pick the shelf', 'Measure the space', 'Mount the rails', 'Label the cables'].flatMap((s) => ['--step', s]);
+  const feature = create('home-lab', '--kind', 'feature', '--title', 'Tidy the rack', '--body', 'Everything on one shelf, every cable labelled.', ...steps);
+  create('home-lab', '--kind', 'task', '--title', 'Buy the rails', '--parent', feature);
+  create('home-lab', '--kind', 'task', '--title', 'Print the labels', '--parent', feature);
+  // Wide enough for the panel to sit beside the board, short enough for it to be taller than the window.
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await open(page, `/projects/home-lab?item=${feature}`);
+  const panel = page.getByRole('complementary');
+  await expect(panel.getByRole('heading', { level: 2 })).toHaveText('Tidy the rack');
+
+  const last = panel.getByRole('button', { name: 'Move to another project…' });
+  await expect(last).not.toBeInViewport({ ratio: 1 });
+  const box = await panel.boundingBox();
+  await page.mouse.move((box?.x ?? 0) + 200, 600);
+  for (let i = 0; i < 15; i++) await page.mouse.wheel(0, 150);
+  await expect(last).toBeInViewport({ ratio: 1 });
+});
+
 test('folds the sidebar behind a Menu button on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page, '/');
+  // The menu folds after each navigation, the first one included: wait for it to end.
+  await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
   const nav = page.getByRole('navigation', { name: 'Main' });
   const inbox = nav.getByRole('link', { name: /Inbox/ });
   await expect(inbox).toBeHidden();
