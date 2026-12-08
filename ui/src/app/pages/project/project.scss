@@ -157,14 +157,19 @@ h1 {
   box-shadow: var(--shadow-panel);
 }
 
+// Wide screens: a column beside the board. It starts below the project's header, so part of it
+// lies below the window until the page scrolls: scrolling must pass on from the panel to the page,
+// or the end of the panel cannot be reached. It runs to the bottom edge of main, so it ends flush
+// with the window once the page has scrolled.
 @media (min-width: 1200px) {
   .panel {
     position: sticky;
     top: 0;
     flex: 0 0 400px;
     align-self: flex-start;
-    max-height: 100vh;
-    margin: 0 -24px 0 16px;
+    height: 100vh;
+    margin: 0 -24px -24px 16px;
+    overscroll-behavior: auto;
     box-shadow: none;
   }
 }
