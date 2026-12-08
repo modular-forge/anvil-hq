@@ -46,6 +46,8 @@ jobs:
           node-version: '24'
       - run: npm ci
       - run: npm run lint
+      # The e2e tests and the config files: the build only typechecks src/.
+      - run: npm run typecheck
       - run: npm test
       - run: npm run build
       # ui-dist/ is committed so that cloning the repository is enough to run the board. It must
