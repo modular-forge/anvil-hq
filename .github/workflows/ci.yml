@@ -15,6 +15,8 @@ concurrency:
 jobs:
   check:
     # The check names say the system, not the runner image: a new image changes no required check.
+    # Linux runs on an image one release behind ubuntu-latest on purpose: users do not all run
+    # the newest system. Revisit it when the newest release has moved well ahead.
     name: check (${{ matrix.system }}, Node ${{ matrix.node }})
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 10
