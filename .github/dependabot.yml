@@ -1,0 +1,51 @@
+# Weekly update proposals for the actions and the npm packages. Every entry waits 7 days
+# before proposing a newly published version (security updates do not wait), and major versions
+# are done by hand.
+#
+# Not covered: the gitleaks and actionlint binaries in .github/workflows/ci.yml are pinned by
+# version and SHA-256 and updated by hand, both values together, to a release at least 7 days old.
+version: 2
+updates:
+  # The actions, pinned by full commit SHA with the tag in a comment.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ['*']
+
+  # The root's dev dependencies: typescript and @types/node, whose major follows the oldest
+  # supported Node.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+    groups:
+      dev:
+        patterns: ['*']
+
+  # The board. Majors by hand: ng update applies Angular's migrations. A pull request that changes
+  # the build output fails the ui-dist/ check until the rebuilt ui-dist/ is committed to it.
+  - package-ecosystem: npm
+    directory: /ui
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+    groups:
+      angular:
+        patterns: ['@angular/*', '@angular-devkit/*', '@schematics/angular']
+      others:
+        patterns: ['*']
