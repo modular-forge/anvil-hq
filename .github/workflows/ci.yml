@@ -7,90 +7,136 @@ on:
 
 permissions: {}
 
+concurrency:
+  group: ci-${{ github.ref }}
+  # On a pull request a new push cancels the run before it; on main every run finishes.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   check:
-    name: check (${{ matrix.os }}, Node ${{ matrix.node }})
-    runs-on: ${{ matrix.os }}
+    # The check names say the system, not the runner image: a new image changes no required check.
+    # Linux runs on an image one release behind ubuntu-latest on purpose: users do not all run
+    # the newest system. Revisit it when the newest release has moved well ahead.
+    name: check (${{ matrix.system }}, Node ${{ matrix.node }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
     permissions:
       contents: read
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        system: [linux, windows]
         node: ['24', '26']
+        include:
+          - system: linux
+            runner: ubuntu-24.04
+          - system: windows
+            runner: windows-2025
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - name: Set up Node ${{ matrix.node }}
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ matrix.node }}
-      - run: npm ci
-      # Type check, unit tests, example data space and the personal-data check on every tracked file.
-      - run: npm run check
+          cache: npm
+      - name: Install the dev dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Type check, unit tests, example data space and personal-data check
+        run: npm run check
 
   ui:
     name: ui (lint, unit, build, e2e)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     permissions:
       contents: read
+    env:
+      NG_CLI_ANALYTICS: 'false' # the Angular CLI sends no usage data from CI
     defaults:
       run:
         working-directory: ui
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - name: Set up Node 24
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24'
-      - run: npm ci
-      - run: npm run lint
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - name: Install the board's dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Lint
+        run: npm run lint
       # The e2e tests and the config files: the build only typechecks src/.
-      - run: npm run typecheck
-      - run: npm test
-      - run: npm run build
+      - name: Type check the e2e tests and config files
+        run: npm run typecheck
+      - name: Unit tests
+        run: npm test
+      - name: Build into ui-dist/
+        run: npm run build
       # ui-dist/ is committed so that cloning the repository is enough to run the board. It must
       # be exactly what the sources build: rebuild it and fail on any difference.
       - name: ui-dist/ matches the sources
         run: |
-          git status --porcelain -- ../ui-dist
-          test -z "$(git status --porcelain -- ../ui-dist)" || { echo "ui-dist/ is out of date: run npm run build in ui/ and commit it"; exit 1; }
+          set -euo pipefail
+          changes="$(git status --porcelain -- ../ui-dist)"
+          if [ -n "$changes" ]; then
+            echo "$changes"
+            echo "::error::ui-dist/ is out of date: run npm run build in ui/ and commit it"
+            exit 1
+          fi
       # The board against the real `anvil serve`, in the Chrome preinstalled on the runner:
       # no browser download.
-      - run: npx playwright test
+      - name: End-to-end tests
+        run: npx playwright test
 
   secrets:
     name: secrets (gitleaks)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check out the whole history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
+      # Pinned by version and SHA-256 (from the release's gitleaks_<version>_checksums.txt).
+      # Dependabot does not update it: change both values together, to a release at least 7 days old.
       - name: Install gitleaks
         env:
           VERSION: 8.30.1
           SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
         run: |
-          curl -fsSL -o gitleaks.tar.gz "https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/gitleaks_${VERSION}_linux_x64.tar.gz"
-          echo "${SHA256}  gitleaks.tar.gz" | sha256sum --check
-          tar -xzf gitleaks.tar.gz gitleaks
+          set -euo pipefail
+          file="gitleaks_${VERSION}_linux_x64.tar.gz"
+          curl -fsSL --max-time 60 -o "$RUNNER_TEMP/$file" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/${file}"
+          echo "${SHA256}  $RUNNER_TEMP/$file" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/$file" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" version
       - name: Scan the whole history
-        run: ./gitleaks git --redact --no-banner --verbose .
+        run: |
+          "$RUNNER_TEMP/gitleaks" git --redact --no-banner --verbose .
 
   # Static checks of the workflows themselves: expressions, job and step references, action
   # inputs, and the run: scripts through shellcheck. Runs nothing from the workflows.
   actionlint:
     name: actionlint
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       # Pinned by version and SHA-256 (from the release's actionlint_<version>_checksums.txt).
