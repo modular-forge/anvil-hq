@@ -221,8 +221,11 @@ This repository is public, so personal data must never reach it. Three layers gu
    file is already pushed.
 3. **`anvil doctor`** warns when the hook is not active in your clone.
 
-CI also runs `npm run check` on Linux and Windows with Node 24 and 26. Its actions are pinned by
-full commit SHA.
+CI also runs `npm run check` on Linux and Windows with Node 24 and 26, and lints its own workflows
+with [actionlint](https://github.com/rhysd/actionlint). Its actions are pinned by full commit SHA,
+and its gitleaks and actionlint binaries by SHA-256. Dependabot proposes updates to the actions and
+the npm packages of the root and the board every week, never for a version less than 7 days old,
+and never a major version: those are done by hand. The two binaries are updated by hand too.
 
 ### The board
 

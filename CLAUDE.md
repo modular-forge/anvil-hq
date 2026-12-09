@@ -145,7 +145,8 @@ src/server/         # anvil serve: HTTP server, security checks, read and write 
 src/leak-guard.ts   # detects personal data outside examples/ (hook and CI)
 scripts/check-leaks.ts  # leak check entry point: --staged (hook) or --all (CI)
 .githooks/pre-commit    # leak check + gitleaks; shell because git runs hooks by name
-.github/workflows/  # CI: npm run check on Linux and Windows, Node 24 and 26; gitleaks
+.github/workflows/  # CI: npm run check on Linux and Windows, Node 24 and 26; the board; gitleaks; actionlint
+.github/dependabot.yml # weekly updates of the actions and the npm packages (root, ui/): 7-day cooldown, majors by hand
 templates/          # built-in starting items per project kind (generic, public)
 schema/             # JSON Schemas (public contract)
 docs/format.md      # format reference (public contract)
