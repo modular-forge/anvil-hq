@@ -28,19 +28,44 @@ export interface InitResult {
 }
 
 /** Creates the data space at `target`. Never overwrites: refuses if a projects.json is already there. */
-export function initSpace(target: string, { demo = false, setDefault = false, gitEmail, gitName, env = process.env, toolRoot = TOOL_ROOT }: InitOptions = {}): InitResult {
+export function initSpace(
+  target: string,
+  {
+    demo = false,
+    setDefault = false,
+    gitEmail,
+    gitName,
+    env = process.env,
+    toolRoot = TOOL_ROOT,
+  }: InitOptions = {},
+): InitResult {
   const dir = resolve(target);
   assertOutsideTool(nearestExisting(dir), toolRoot);
-  if (existsSync(join(dir, 'projects.json'))) throw new AnvilError(`${dir} already has a projects.json; nothing was changed`);
+  if (existsSync(join(dir, 'projects.json')))
+    throw new AnvilError(`${dir} already has a projects.json; nothing was changed`);
   mkdirSync(dir, { recursive: true });
 
-  const schema = relative(dir, join(toolRoot, 'schema', 'projects.schema.json')).replaceAll('\\', '/');
-  const registry: Registry = { $schema: schema, schemaVersion: 1, archiveAfterDays: 60, projects: [] };
+  const schema = relative(dir, join(toolRoot, 'schema', 'projects.schema.json')).replaceAll(
+    '\\',
+    '/',
+  );
+  const registry: Registry = {
+    $schema: schema,
+    schemaVersion: 1,
+    archiveAfterDays: 60,
+    projects: [],
+  };
   const files = ['projects.json'];
   if (demo) {
     const examples = join(toolRoot, 'examples');
-    registry.projects = (JSON.parse(readFileSync(join(examples, 'projects.json'), 'utf8')) as Registry).projects;
-    cpSync(join(examples, 'projects'), join(dir, 'projects'), { recursive: true, errorOnExist: true, force: false });
+    registry.projects = (
+      JSON.parse(readFileSync(join(examples, 'projects.json'), 'utf8')) as Registry
+    ).projects;
+    cpSync(join(examples, 'projects'), join(dir, 'projects'), {
+      recursive: true,
+      errorOnExist: true,
+      force: false,
+    });
     files.push('projects');
   }
   writeAtomic(join(dir, 'projects.json'), `${formatJson(registry)}\n`);

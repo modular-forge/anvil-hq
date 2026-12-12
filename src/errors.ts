@@ -19,7 +19,9 @@ export class UsageError extends Error {
 /** A file changed on disk since it was read (exit code 1). */
 export class ConflictError extends AnvilError {
   constructor(file: string) {
-    super(`${file} changed on disk while anvil was working on it; nothing was written. Run the command again.`);
+    super(
+      `${file} changed on disk while anvil was working on it; nothing was written. Run the command again.`,
+    );
     this.name = 'ConflictError';
   }
 }

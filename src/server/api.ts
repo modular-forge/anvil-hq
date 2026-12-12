@@ -6,7 +6,13 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { mtimeOf } from '../fsutil.ts';
-import { fileHistory, isRepository, oldestUnpushedDate, uncommittedChanges, unpushedCount } from '../git.ts';
+import {
+  fileHistory,
+  isRepository,
+  oldestUnpushedDate,
+  uncommittedChanges,
+  unpushedCount,
+} from '../git.ts';
 import { descriptionOf } from '../item.ts';
 import { search } from '../maintenance.ts';
 import { RESERVED_AREAS } from '../rules.ts';
@@ -41,7 +47,12 @@ export function etagOf(mtimeMs: number): string {
 }
 
 /** Routes a GET request under /api. Returns null when no route matches. */
-export function readRoute(state: ApiState, pathname: string, query: URLSearchParams, now: Date): ApiResponse | null {
+export function readRoute(
+  state: ApiState,
+  pathname: string,
+  query: URLSearchParams,
+  now: Date,
+): ApiResponse | null {
   if (pathname === '/api/space') return space(state);
   if (pathname === '/api/git') return gitStatus(state.dir, now);
   if (pathname === '/api/items') return items(openSpace(state.dir), query);
@@ -75,7 +86,12 @@ function space(state: ApiState): ApiResponse {
   const focus = ctx.space.registry.focus ?? [];
   const projects = [...ctx.projects.values()].map((project) => {
     const place = focus.indexOf(project.id) + 1;
-    return { ...project, reserved: RESERVED_IDS.has(project.id), counts: counts.get(project.id) ?? {}, ...(place ? { focus: place } : {}) };
+    return {
+      ...project,
+      reserved: RESERVED_IDS.has(project.id),
+      counts: counts.get(project.id) ?? {},
+      ...(place ? { focus: place } : {}),
+    };
   });
   return {
     status: 200,
@@ -97,7 +113,8 @@ function stamp(ctx: Context): string {
   const hash = createHash('sha256');
   hash.update(`projects.json ${ctx.registryMtimeMs}\n`);
   for (const entry of ctx.space.items) hash.update(`${entry.file} ${entry.mtimeMs}\n`);
-  for (const note of ctx.space.journals) hash.update(`${note.file} ${mtimeOf(join(ctx.dir, note.file))}\n`);
+  for (const note of ctx.space.journals)
+    hash.update(`${note.file} ${mtimeOf(join(ctx.dir, note.file))}\n`);
   for (const problem of ctx.space.unreadable) hash.update(`${problem.file} unreadable\n`);
   return hash.digest('base64url').slice(0, 16);
 }
@@ -106,10 +123,14 @@ function stamp(ctx: Context): string {
 function items(ctx: Context, query: URLSearchParams): ApiResponse {
   const project = query.get('project');
   const all = query.get('all') === '1';
-  if (project !== null && !ctx.projects.has(project)) return notFound(`unknown project "${project}"`);
+  if (project !== null && !ctx.projects.has(project))
+    return notFound(`unknown project "${project}"`);
   const rows = ctx.space.items
-    .filter((entry) => (project === null || entry.project === project)
-      && (all || (!entry.archived && entry.item.fields.status !== 'cancelled')))
+    .filter(
+      (entry) =>
+        (project === null || entry.project === project) &&
+        (all || (!entry.archived && entry.item.fields.status !== 'cancelled')),
+    )
     .map(summary);
   return { status: 200, body: rows };
 }
@@ -124,7 +145,13 @@ function itemDetail(ctx: Context, id: string): ApiResponse {
 /** Everything the detail panel shows of an item. */
 export function detail(ctx: Context, entry: ItemEntry) {
   const children = childrenOf(entry, ctx.space.items, ctx.byId).map(summary);
-  return { ...summary(entry), body: entry.item.body, description: descriptionOf(entry.item.body), steps: entry.item.steps, children };
+  return {
+    ...summary(entry),
+    body: entry.item.body,
+    description: descriptionOf(entry.item.body),
+    steps: entry.item.steps,
+    children,
+  };
 }
 
 /** The commits that changed an item's file, through moves and archiving. */
@@ -140,7 +167,17 @@ function history(ctx: Context, id: string): ApiResponse {
  */
 export function gitStatus(dir: string, now: Date): ApiResponse {
   if (!isRepository(dir)) {
-    return { status: 200, body: { repository: false, upstream: false, unpushed: null, oldestUnpushed: null, uncommitted: [], stale: true } };
+    return {
+      status: 200,
+      body: {
+        repository: false,
+        upstream: false,
+        unpushed: null,
+        oldestUnpushed: null,
+        uncommitted: [],
+        stale: true,
+      },
+    };
   }
   const unpushed = unpushedCount(dir);
   const oldestUnpushed = unpushed ? oldestUnpushedDate(dir) : null;
@@ -168,7 +205,10 @@ function journalNote(ctx: Context, projectId: string, date: string): ApiResponse
   if (!ctx.projects.has(projectId)) return notFound(`unknown project "${projectId}"`);
   const note = ctx.space.journals.find((n) => n.project === projectId && n.name === `${date}.md`);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !note) return notFound(`no journal note for ${date}`);
-  return { status: 200, body: { date, file: note.file, text: readFileSync(join(ctx.dir, note.file), 'utf8') } };
+  return {
+    status: 200,
+    body: { date, file: note.file, text: readFileSync(join(ctx.dir, note.file), 'utf8') },
+  };
 }
 
 function searchRoute(ctx: Context, query: URLSearchParams): ApiResponse {
@@ -176,8 +216,12 @@ function searchRoute(ctx: Context, query: URLSearchParams): ApiResponse {
   if (!text) return badRequest('q is required');
   if (text.length > MAX_QUERY) return badRequest(`q is longer than ${MAX_QUERY} characters`);
   const project = query.get('project') ?? undefined;
-  if (project !== undefined && !ctx.projects.has(project)) return notFound(`unknown project "${project}"`);
-  return { status: 200, body: search(ctx, text, { project, includeArchive: query.get('all') === '1' }) };
+  if (project !== undefined && !ctx.projects.has(project))
+    return notFound(`unknown project "${project}"`);
+  return {
+    status: 200,
+    body: search(ctx, text, { project, includeArchive: query.get('all') === '1' }),
+  };
 }
 
 /** What a card needs: header fields and step progress, without the body. */

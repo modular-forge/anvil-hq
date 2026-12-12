@@ -31,26 +31,34 @@ complete data space that follows it.
   "archiveAfterDays": 60,
   "focus": ["bakery-site"],
   "projects": [
-    { "id": "bakery-site", "prefix": "BS", "name": "Bakery site", "summary": "Website for a bakery",
-      "state": "active", "kind": "web", "release": "none", "repos": ["example-org/bakery-site"] }
+    {
+      "id": "bakery-site",
+      "prefix": "BS",
+      "name": "Bakery site",
+      "summary": "Website for a bakery",
+      "state": "active",
+      "kind": "web",
+      "release": "none",
+      "repos": ["example-org/bakery-site"]
+    }
   ]
 }
 ```
 
-| Field | Required | Content |
-| --- | --- | --- |
-| `schemaVersion` | yes | Format version, `1`. `anvil migrate` upgrades older data |
-| `archiveAfterDays` | no | Days in a final status before an item is archived. Default 60 |
-| `focus` | no | Order of focus across projects: ids of registered projects, without repeats; the first is what to work on first. `anvil project focus` writes it, the briefing of every project shows it, and a project that becomes `done` or `cancelled` leaves it |
-| `projects[].id` | yes | Folder name: lowercase letters, digits and hyphens. Not `inbox` or `general` |
-| `projects[].prefix` | yes | Item id prefix: 2 to 4 capital letters, unique. Not `IN` or `GN` |
-| `projects[].name` | yes | Display name |
-| `projects[].summary` | no | One line |
-| `projects[].state` | yes | `idea`, `planning`, `design`, `active`, `paused`, `done` or `cancelled` |
-| `projects[].kind` | yes | `web`, `mobile`, `server` or `tooling`. Picks the template of starting items |
-| `projects[].release` | yes | `versioned` (items are released in versions) or `none` (`done` is final) |
-| `projects[].repos` | no | Git repositories as `owner/name`. anvil recognises a clone by its remote |
-| `projects[].notion` | no | URL of the project's page |
+| Field                | Required | Content                                                                                                                                                                                                                                              |
+| -------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `schemaVersion`      | yes      | Format version, `1`. `anvil migrate` upgrades older data                                                                                                                                                                                             |
+| `archiveAfterDays`   | no       | Days in a final status before an item is archived. Default 60                                                                                                                                                                                        |
+| `focus`              | no       | Order of focus across projects: ids of registered projects, without repeats; the first is what to work on first. `anvil project focus` writes it, the briefing of every project shows it, and a project that becomes `done` or `cancelled` leaves it |
+| `projects[].id`      | yes      | Folder name: lowercase letters, digits and hyphens. Not `inbox` or `general`                                                                                                                                                                         |
+| `projects[].prefix`  | yes      | Item id prefix: 2 to 4 capital letters, unique. Not `IN` or `GN`                                                                                                                                                                                     |
+| `projects[].name`    | yes      | Display name                                                                                                                                                                                                                                         |
+| `projects[].summary` | no       | One line                                                                                                                                                                                                                                             |
+| `projects[].state`   | yes      | `idea`, `planning`, `design`, `active`, `paused`, `done` or `cancelled`                                                                                                                                                                              |
+| `projects[].kind`    | yes      | `web`, `mobile`, `server` or `tooling`. Picks the template of starting items                                                                                                                                                                         |
+| `projects[].release` | yes      | `versioned` (items are released in versions) or `none` (`done` is final)                                                                                                                                                                             |
+| `projects[].repos`   | no       | Git repositories as `owner/name`. anvil recognises a clone by its remote                                                                                                                                                                             |
+| `projects[].notion`  | no       | URL of the project's page                                                                                                                                                                                                                            |
 
 No local paths: they differ on every machine. A clone is recognised by its git remote or by an
 optional `.anvil.json` file at its root with `{ "project": "<id>" }`.
@@ -62,7 +70,7 @@ An item is a Markdown file named after its id, with a header between two `---` l
 ```markdown
 ---
 id: BS-3
-title: "Send orders by email: one message per order"
+title: 'Send orders by email: one message per order'
 kind: task
 status: doing
 since: 2026-10-14
@@ -70,6 +78,7 @@ created: 2026-09-28
 parent: BS-1
 links: [https://example.com/docs/forms]
 ---
+
 - [x] Pick a form-to-email service
 - [ ] Email template with the order lines
 - [x] ~~Spam protection~~ (skipped: the service filters spam)
@@ -89,24 +98,24 @@ The header is a flat subset of YAML: one `key: value` per line, nothing nested.
 
 ### Fields
 
-| Field | Required | Content |
-| --- | --- | --- |
-| `id` | yes | Project prefix, a hyphen and a number: `BS-12`. The next number comes from the existing files, archive included; there is no stored counter |
-| `title` | yes | Short title, up to 200 characters |
-| `kind` | yes | `task`, `feature`, `bug`, `decision` or `idea` |
-| `status` | yes | See [Statuses](#statuses) |
-| `since` | yes | Date of the last status change. The rest of the history is in git |
-| `created` | yes | Creation date |
-| `priority` | no | `high`, `medium` or `low` |
-| `reason` | no | Why the item is `blocked` or `cancelled` (required then) |
-| `evidence` | no | What proves the item is done: a URL (pull request, CI run) or text such as `confirmed by user`. `anvil item status <id> done` requires it; the web board does not, since the user's own action is the evidence |
-| `release` | no | Version the item was released in (required with `released`, forbidden otherwise) |
-| `parent` | no | Feature or bug of the same project that a task belongs to. Only tasks have a parent |
-| `related` | no | Related items, from any project |
-| `labels` | no | Free labels: lowercase letters, digits and hyphens |
-| `links` | no | URLs: pull requests, commits, documentation… |
-| `aliases` | no | Former ids, kept when the item moved to another project |
-| `supersededBy` | no | Decision that replaces this one. Only on decisions |
+| Field          | Required | Content                                                                                                                                                                                                        |
+| -------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`           | yes      | Project prefix, a hyphen and a number: `BS-12`. The next number comes from the existing files, archive included; there is no stored counter                                                                    |
+| `title`        | yes      | Short title, up to 200 characters                                                                                                                                                                              |
+| `kind`         | yes      | `task`, `feature`, `bug`, `decision` or `idea`                                                                                                                                                                 |
+| `status`       | yes      | See [Statuses](#statuses)                                                                                                                                                                                      |
+| `since`        | yes      | Date of the last status change. The rest of the history is in git                                                                                                                                              |
+| `created`      | yes      | Creation date                                                                                                                                                                                                  |
+| `priority`     | no       | `high`, `medium` or `low`                                                                                                                                                                                      |
+| `reason`       | no       | Why the item is `blocked` or `cancelled` (required then)                                                                                                                                                       |
+| `evidence`     | no       | What proves the item is done: a URL (pull request, CI run) or text such as `confirmed by user`. `anvil item status <id> done` requires it; the web board does not, since the user's own action is the evidence |
+| `release`      | no       | Version the item was released in (required with `released`, forbidden otherwise)                                                                                                                               |
+| `parent`       | no       | Feature or bug of the same project that a task belongs to. Only tasks have a parent                                                                                                                            |
+| `related`      | no       | Related items, from any project                                                                                                                                                                                |
+| `labels`       | no       | Free labels: lowercase letters, digits and hyphens                                                                                                                                                             |
+| `links`        | no       | URLs: pull requests, commits, documentation…                                                                                                                                                                   |
+| `aliases`      | no       | Former ids, kept when the item moved to another project                                                                                                                                                        |
+| `supersededBy` | no       | Decision that replaces this one. Only on decisions                                                                                                                                                             |
 
 A task's flavour comes from its parent: under a feature it is feature work, under a bug it is a
 fix, and without a parent it is maintenance. There is no field for it.
@@ -123,15 +132,15 @@ fix, and without a parent it is maintenance. There is no field for it.
 
 ### Statuses
 
-| Status | Meaning |
-| --- | --- |
-| `backlog` | Noted, no commitment |
-| `todo` | Next up |
-| `doing` | In progress |
-| `blocked` | Stopped; needs a `reason` |
-| `done` | Finished, with evidence |
-| `released` | Published in a version (`release`). Only in `versioned` projects, never for decisions or ideas |
-| `cancelled` | Will not be done; needs a `reason` |
+| Status      | Meaning                                                                                        |
+| ----------- | ---------------------------------------------------------------------------------------------- |
+| `backlog`   | Noted, no commitment                                                                           |
+| `todo`      | Next up                                                                                        |
+| `doing`     | In progress                                                                                    |
+| `blocked`   | Stopped; needs a `reason`                                                                      |
+| `done`      | Finished, with evidence                                                                        |
+| `released`  | Published in a version (`release`). Only in `versioned` projects, never for decisions or ideas |
+| `cancelled` | Will not be done; needs a `reason`                                                             |
 
 Decisions and ideas accept every status except `released`.
 
@@ -176,8 +185,14 @@ format is checked by [`schema/template.schema.json`](../schema/template.schema.j
 ```json
 {
   "items": [
-    { "kind": "task", "title": "Set up backups and test a restore", "priority": "high",
-      "labels": ["setup"], "body": "Optional text.", "steps": ["Off-site copy", "Test a restore"] }
+    {
+      "kind": "task",
+      "title": "Set up backups and test a restore",
+      "priority": "high",
+      "labels": ["setup"],
+      "body": "Optional text.",
+      "steps": ["Off-site copy", "Test a restore"]
+    }
   ]
 }
 ```

@@ -22,7 +22,11 @@ function git(dir: string, args: string[]): string {
 
 /** Retries while another git process holds the index lock. */
 function gitWithRetry(dir: string, args: string[]): string {
-  return retry(() => git(dir, args), { attempts: 8, delay: 100, when: (error) => /index\.lock/.test(String((error as ExecError).stderr)) });
+  return retry(() => git(dir, args), {
+    attempts: 8,
+    delay: 100,
+    when: (error) => /index\.lock/.test(String((error as ExecError).stderr)),
+  });
 }
 
 /** Top folder of the git repository that contains `dir`, or null. */
@@ -45,7 +49,10 @@ export function originUrl(dir: string): string | null {
 
 /** `owner/name` from a GitHub-style remote URL (https or ssh), or null. */
 export function repoSlug(url: string | null | undefined): string | null {
-  const match = /^(?:https?:\/\/[^/]+\/|ssh:\/\/[^/]+\/|[^@\s]+@[^:\s]+:)([A-Za-z0-9-]+)\/([A-Za-z0-9._-]+?)(?:\.git)?\/?$/.exec(url ?? '');
+  const match =
+    /^(?:https?:\/\/[^/]+\/|ssh:\/\/[^/]+\/|[^@\s]+@[^:\s]+:)([A-Za-z0-9-]+)\/([A-Za-z0-9._-]+?)(?:\.git)?\/?$/.exec(
+      url ?? '',
+    );
   return match ? `${match[1]}/${match[2]}` : null;
 }
 
@@ -103,7 +110,8 @@ export function isRepository(dir: string): boolean {
 
 /** Stages and commits exactly `paths` (relative to `dir`, deletions included) with `message`. */
 export function commitPaths(dir: string, paths: string[], message: string): CommitResult {
-  if (!isRepository(dir)) return { committed: false, reason: 'the data space is not a git repository' };
+  if (!isRepository(dir))
+    return { committed: false, reason: 'the data space is not a git repository' };
   try {
     gitWithRetry(dir, ['add', '--all', '--', ...paths]);
     if (!hasStagedChanges(dir, paths)) return { committed: false, reason: 'nothing changed' };
@@ -111,7 +119,10 @@ export function commitPaths(dir: string, paths: string[], message: string): Comm
     return { committed: true, hash: git(dir, ['rev-parse', '--short', 'HEAD']).trim() };
   } catch (error) {
     const failure = error as ExecError;
-    const detail = String(failure.stderr || failure.message).trim().split('\n').at(-1);
+    const detail = String(failure.stderr || failure.message)
+      .trim()
+      .split('\n')
+      .at(-1);
     throw new AnvilError(`the files were written but git could not commit them: ${detail}`);
   }
 }
@@ -140,14 +151,24 @@ export interface HistoryEntry {
 export function fileHistory(dir: string, file: string, limit = 50): HistoryEntry[] {
   let out: string;
   try {
-    out = git(dir, ['log', '--follow', `--max-count=${limit}`, '--format=%h%x1f%cI%x1f%s', '--', file]);
+    out = git(dir, [
+      'log',
+      '--follow',
+      `--max-count=${limit}`,
+      '--format=%h%x1f%cI%x1f%s',
+      '--',
+      file,
+    ]);
   } catch {
     return [];
   }
-  return out.split('\n').filter(Boolean).map((line) => {
-    const [hash = '', date = '', subject = ''] = line.split('\x1f');
-    return { hash, date, subject };
-  });
+  return out
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => {
+      const [hash = '', date = '', subject = ''] = line.split('\x1f');
+      return { hash, date, subject };
+    });
 }
 
 /** Longest a push may take before it is given up, so a stuck network never holds the board. */
@@ -156,7 +177,8 @@ export const PUSH_TIMEOUT_MS = 60_000;
 /** Why a push did not happen: no upstream, the remote moved on, or git failed (network, auth). */
 export type PushFailure = 'no-upstream' | 'rejected' | 'failed';
 
-export type PushResult = { pushed: true; commits: number } | { pushed: false; failure: PushFailure; message: string };
+export type PushResult =
+  { pushed: true; commits: number } | { pushed: false; failure: PushFailure; message: string };
 
 /**
  * Pushes the current branch to its upstream, the only thing it ever pushes: never with force,
@@ -169,8 +191,20 @@ export async function pushToUpstream(dir: string, timeout = PUSH_TIMEOUT_MS): Pr
   const remote = branch && configValue(dir, `branch.${branch}.remote`);
   const merge = branch && configValue(dir, `branch.${branch}.merge`);
   const commits = unpushedCount(dir);
-  if (!branch || !remote || !merge || commits === null || !SAFE_REMOTE.test(remote) || !merge.startsWith('refs/heads/')) {
-    return { pushed: false, failure: 'no-upstream', message: 'the branch has no upstream to push to; set one up with `git push -u origin main` first' };
+  if (
+    !branch ||
+    !remote ||
+    !merge ||
+    commits === null ||
+    !SAFE_REMOTE.test(remote) ||
+    !merge.startsWith('refs/heads/')
+  ) {
+    return {
+      pushed: false,
+      failure: 'no-upstream',
+      message:
+        'the branch has no upstream to push to; set one up with `git push -u origin main` first',
+    };
   }
   if (commits === 0) return { pushed: true, commits: 0 };
   try {
@@ -180,9 +214,16 @@ export async function pushToUpstream(dir: string, timeout = PUSH_TIMEOUT_MS): Pr
     const failure = error as ExecError & { killed?: boolean };
     const detail = String(failure.stderr || failure.message).trim();
     if (/\[rejected\]|non-fast-forward|fetch first/.test(detail)) {
-      return { pushed: false, failure: 'rejected', message: 'the remote has commits this copy does not have; pull them in a terminal (`git pull --rebase`), then push again' };
+      return {
+        pushed: false,
+        failure: 'rejected',
+        message:
+          'the remote has commits this copy does not have; pull them in a terminal (`git pull --rebase`), then push again',
+      };
     }
-    const reason = failure.killed ? `no answer from the remote in ${Math.round(timeout / 1000)} s` : (detail.split('\n').filter(Boolean).at(-1) ?? 'unknown error');
+    const reason = failure.killed
+      ? `no answer from the remote in ${Math.round(timeout / 1000)} s`
+      : (detail.split('\n').filter(Boolean).at(-1) ?? 'unknown error');
     return { pushed: false, failure: 'failed', message: `git could not push: ${reason}` };
   }
 }
@@ -200,10 +241,15 @@ function currentBranch(dir: string): string | null {
 
 function run(dir: string, args: string[], timeout: number): Promise<string> {
   return new Promise((resolve, reject) => {
-    execFile('git', ['-C', dir, ...args], { encoding: 'utf8', timeout, env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } }, (error, stdout, stderr) => {
-      if (error) reject(Object.assign(error, { stderr }));
-      else resolve(stdout);
-    });
+    execFile(
+      'git',
+      ['-C', dir, ...args],
+      { encoding: 'utf8', timeout, env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } },
+      (error, stdout, stderr) => {
+        if (error) reject(Object.assign(error, { stderr }));
+        else resolve(stdout);
+      },
+    );
   });
 }
 
@@ -232,7 +278,8 @@ export function mergedPullRequests(dir: string, commit: string): Map<number, str
   }
   for (const line of out.split('\n')) {
     const [hash = '', subject = ''] = line.split('\x1f');
-    const number = /^Merge pull request #(\d+) from /.exec(subject)?.[1] ?? /\(#(\d+)\)$/.exec(subject)?.[1];
+    const number =
+      /^Merge pull request #(\d+) from /.exec(subject)?.[1] ?? /\(#(\d+)\)$/.exec(subject)?.[1];
     if (number && !merged.has(Number(number))) merged.set(Number(number), hash);
   }
   return merged;
@@ -258,7 +305,9 @@ export function containsCommit(dir: string, hash: string, commit: string): boole
 /** Commit date (ISO 8601) of the oldest commit the upstream does not have, or null. */
 export function oldestUnpushedDate(dir: string): string | null {
   try {
-    const dates = git(dir, ['log', '--format=%cI', '@{upstream}..HEAD']).split('\n').filter(Boolean);
+    const dates = git(dir, ['log', '--format=%cI', '@{upstream}..HEAD'])
+      .split('\n')
+      .filter(Boolean);
     return dates.at(-1) ?? null;
   } catch {
     return null;

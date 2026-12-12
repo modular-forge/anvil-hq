@@ -11,7 +11,14 @@ import type { ItemFields, Registry } from '../src/types.ts';
 export const REGISTRY: Registry = {
   schemaVersion: 1,
   projects: [
-    { id: 'alpha', prefix: 'AL', name: 'Alpha', state: 'active', kind: 'web', release: 'versioned' },
+    {
+      id: 'alpha',
+      prefix: 'AL',
+      name: 'Alpha',
+      state: 'active',
+      kind: 'web',
+      release: 'versioned',
+    },
     { id: 'beta', prefix: 'BE', name: 'Beta', state: 'active', kind: 'server', release: 'none' },
   ],
 };
@@ -35,7 +42,8 @@ export function makeSpace(t: TestContext, files: SpaceFiles): string {
 
 /** Turns `dir` into a git repository with a made-up identity and commits everything in it. */
 export function initRepo(dir: string): (...args: string[]) => string {
-  const git = (...args: string[]) => execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8' });
+  const git = (...args: string[]) =>
+    execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8' });
   git('init', '--quiet', '--initial-branch=main');
   git('config', 'user.email', 'test@example.com');
   git('config', 'user.name', 'Test');
@@ -51,10 +59,18 @@ export function initRepo(dir: string): (...args: string[]) => string {
  */
 export function shortPath(path: string): string | null {
   if (process.platform !== 'win32') return null;
-  const short = execFileSync('powershell', ['-NoProfile', '-Command', '(New-Object -ComObject Scripting.FileSystemObject).GetFolder($env:ANVIL_TEST_PATH).ShortPath'], {
-    encoding: 'utf8',
-    env: { ...process.env, ANVIL_TEST_PATH: path },
-  }).trim();
+  const short = execFileSync(
+    'powershell',
+    [
+      '-NoProfile',
+      '-Command',
+      '(New-Object -ComObject Scripting.FileSystemObject).GetFolder($env:ANVIL_TEST_PATH).ShortPath',
+    ],
+    {
+      encoding: 'utf8',
+      env: { ...process.env, ANVIL_TEST_PATH: path },
+    },
+  ).trim();
   return short && short.toLowerCase() !== path.toLowerCase() ? short : null;
 }
 
@@ -63,26 +79,53 @@ export const NOW = new Date(2026, 10, 10, 9, 5);
 
 /** Builds item text from header fields and an optional body. */
 export function itemText(header: Partial<ItemFields>, body = ''): string {
-  const lines = Object.entries(header).map(([k, v]) => `${k}: ${Array.isArray(v) ? `[${v.join(', ')}]` : v}`);
+  const lines = Object.entries(header).map(
+    ([k, v]) => `${k}: ${Array.isArray(v) ? `[${v.join(', ')}]` : v}`,
+  );
   return ['---', ...lines, '---', body].join('\n');
 }
 
 /** A minimal valid item header, overridable field by field. */
 export function fields(id: string, overrides: Partial<ItemFields> = {}): ItemFields {
-  return { id, title: `Item ${id}`, kind: 'task', status: 'todo', since: '2026-01-02', created: '2026-01-01', ...overrides } as ItemFields;
+  return {
+    id,
+    title: `Item ${id}`,
+    kind: 'task',
+    status: 'todo',
+    since: '2026-01-02',
+    created: '2026-01-01',
+    ...overrides,
+  } as ItemFields;
 }
 
 /** One item file for makeSpace: { 'projects/<project>/items/<id>.md': text }. */
-export function item(project: string, id: string, overrides: Partial<ItemFields> = {}, body = ''): SpaceFiles {
+export function item(
+  project: string,
+  id: string,
+  overrides: Partial<ItemFields> = {},
+  body = '',
+): SpaceFiles {
   return { [`projects/${project}/items/${id}.md`]: itemText(fields(id, overrides), body) };
 }
 
 /** Collects what a CLI run writes, for main({ stdout, stderr }). */
-export function captureIo(): { out: { stdout: string; stderr: string }; stdout: Io['stdout']; stderr: Io['stderr'] } {
+export function captureIo(): {
+  out: { stdout: string; stderr: string };
+  stdout: Io['stdout'];
+  stderr: Io['stderr'];
+} {
   const out = { stdout: '', stderr: '' };
   return {
     out,
-    stdout: { write: (s: string) => { out.stdout += s; } },
-    stderr: { write: (s: string) => { out.stderr += s; } },
+    stdout: {
+      write: (s: string) => {
+        out.stdout += s;
+      },
+    },
+    stderr: {
+      write: (s: string) => {
+        out.stderr += s;
+      },
+    },
   };
 }

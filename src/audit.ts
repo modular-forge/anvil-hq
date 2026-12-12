@@ -47,9 +47,15 @@ export function daysSince(iso: string, now: Date): number | null {
 }
 
 /** Every finding in the data space, or in one project, in a stable order. */
-export function audit(ctx: Context, now: Date, { project }: { project?: string } = {}): AuditFinding[] {
+export function audit(
+  ctx: Context,
+  now: Date,
+  { project }: { project?: string } = {},
+): AuditFinding[] {
   const findings: AuditFinding[] = [];
-  const live = ctx.space.items.filter((entry) => !entry.archived && (!project || entry.project === project));
+  const live = ctx.space.items.filter(
+    (entry) => !entry.archived && (!project || entry.project === project),
+  );
   const add = (finding: AuditFinding) => findings.push(finding);
   const isOpen = (entry: ItemEntry) => OPEN_STATUSES.includes(entry.item.fields.status);
 
@@ -60,7 +66,10 @@ export function audit(ctx: Context, now: Date, { project }: { project?: string }
     if (isOpen(entry) && CONTAINER_KINDS.has(fields.kind)) {
       const tasks = childrenOf(entry, ctx.space.items, ctx.byId).filter((child) => !child.archived);
       const working = tasks.filter((task) => task.item.fields.status !== 'cancelled');
-      if (working.length && working.every((task) => CLOSED_STATUSES.includes(task.item.fields.status))) {
+      if (
+        working.length &&
+        working.every((task) => CLOSED_STATUSES.includes(task.item.fields.status))
+      ) {
         add({
           check: 'parent-ready',
           project: entry.project,
@@ -102,7 +111,12 @@ export function audit(ctx: Context, now: Date, { project }: { project?: string }
     }
 
     const home = ctx.projects.get(entry.project);
-    if (fields.status === 'done' && home?.release === 'versioned' && age !== null && age > AUDIT_DAYS.unreleased) {
+    if (
+      fields.status === 'done' &&
+      home?.release === 'versioned' &&
+      age !== null &&
+      age > AUDIT_DAYS.unreleased
+    ) {
       add({
         check: 'unreleased',
         project: entry.project,
@@ -113,7 +127,12 @@ export function audit(ctx: Context, now: Date, { project }: { project?: string }
     }
 
     const created = daysSince(fields.created, now);
-    if (entry.project === 'inbox' && isOpen(entry) && created !== null && created > AUDIT_DAYS.inbox) {
+    if (
+      entry.project === 'inbox' &&
+      isOpen(entry) &&
+      created !== null &&
+      created > AUDIT_DAYS.inbox
+    ) {
       add({
         check: 'old-inbox',
         project: entry.project,
@@ -137,7 +156,9 @@ export function audit(ctx: Context, now: Date, { project }: { project?: string }
   for (const target of ctx.projects.values()) {
     if (project && target.id !== project) continue;
     if (target.state !== 'active') continue;
-    const open = ctx.space.items.some((entry) => entry.project === target.id && !entry.archived && isOpen(entry));
+    const open = ctx.space.items.some(
+      (entry) => entry.project === target.id && !entry.archived && isOpen(entry),
+    );
     if (!open) {
       add({
         check: 'active-without-work',
@@ -148,5 +169,10 @@ export function audit(ctx: Context, now: Date, { project }: { project?: string }
     }
   }
 
-  return findings.sort((a, b) => a.project.localeCompare(b.project) || (a.id ?? '').localeCompare(b.id ?? '', 'en', { numeric: true }) || a.check.localeCompare(b.check));
+  return findings.sort(
+    (a, b) =>
+      a.project.localeCompare(b.project) ||
+      (a.id ?? '').localeCompare(b.id ?? '', 'en', { numeric: true }) ||
+      a.check.localeCompare(b.check),
+  );
 }

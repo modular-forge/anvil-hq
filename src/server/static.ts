@@ -38,7 +38,11 @@ const PLACEHOLDER = `<!doctype html>
 </html>
 `;
 
-const NOT_FOUND: StaticFile = { status: 404, type: TYPES['.txt'] ?? 'text/plain', body: Buffer.from('Not found\n') };
+const NOT_FOUND: StaticFile = {
+  status: 404,
+  type: TYPES['.txt'] ?? 'text/plain',
+  body: Buffer.from('Not found\n'),
+};
 
 /**
  * The file for a request path (already decoded, starting with /). `root` is the built board's

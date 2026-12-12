@@ -68,7 +68,10 @@ export async function startServer({
         send(res, req, { status: 503, body: { error: error.message } });
       } else {
         logError(error);
-        send(res, req, { status: 500, body: { error: 'internal error; see the terminal running anvil serve' } });
+        send(res, req, {
+          status: 500,
+          body: { error: 'internal error; see the terminal running anvil serve' },
+        });
       }
     });
   });
@@ -92,33 +95,54 @@ export async function startServer({
       // Route on the raw path: ids and dates are decoded segment by segment.
       if (method === 'GET' || method === 'HEAD') {
         if (url.pathname === '/api/events') return feed.subscribe(res);
-        const response = readRoute({ dir, watching: feed.watching }, url.pathname, url.searchParams, now());
+        const response = readRoute(
+          { dir, watching: feed.watching },
+          url.pathname,
+          url.searchParams,
+          now(),
+        );
         return send(res, req, response ?? { status: 404, body: { error: 'no such API route' } });
       }
-      if (method !== 'POST' && method !== 'PATCH') return refuse(res, req, { status: 405, message: `${method} is not supported here` });
+      if (method !== 'POST' && method !== 'PATCH')
+        return refuse(res, req, { status: 405, message: `${method} is not supported here` });
       const body = await readBody(req);
       if ('status' in body) return refuse(res, req, body);
       if (url.pathname === '/api/git/push') {
-        if (method !== 'POST') return refuse(res, req, { status: 405, message: `${method} is not supported here` });
+        if (method !== 'POST')
+          return refuse(res, req, { status: 405, message: `${method} is not supported here` });
         return send(res, req, await pusher.push(body.json, now));
       }
       const ifMatch = req.headers['if-match'];
-      const response = writeRoute({ dir, method, pathname: url.pathname, body: body.json, ifMatch, now: now() });
+      const response = writeRoute({
+        dir,
+        method,
+        pathname: url.pathname,
+        body: body.json,
+        ifMatch,
+        now: now(),
+      });
       return send(res, req, response ?? { status: 404, body: { error: 'no such API route' } });
     }
 
-    if (method !== 'GET' && method !== 'HEAD') return refuse(res, req, { status: 405, message: `${method} is not supported here` });
+    if (method !== 'GET' && method !== 'HEAD')
+      return refuse(res, req, { status: 405, message: `${method} is not supported here` });
     const file = staticFile(staticDir, pathname);
-    res.writeHead(file.status, { ...SECURITY_HEADERS, 'Content-Type': file.type, 'Cache-Control': 'no-cache' });
+    res.writeHead(file.status, {
+      ...SECURITY_HEADERS,
+      'Content-Type': file.type,
+      'Cache-Control': 'no-cache',
+    });
     res.end(file.body);
   }
 
   await new Promise<void>((resolve, reject) => {
     server.once('error', (error) => {
       feed.close();
-      reject(errorCode(error) === 'EADDRINUSE'
-        ? new AnvilError(`port ${port} is already in use: is another \`anvil serve\` running?`)
-        : error);
+      reject(
+        errorCode(error) === 'EADDRINUSE'
+          ? new AnvilError(`port ${port} is already in use: is another \`anvil serve\` running?`)
+          : error,
+      );
     });
     server.listen(port, HOST, () => resolve());
   });
@@ -128,11 +152,12 @@ export async function startServer({
     port: actualPort,
     token,
     url: `http://${HOST}:${actualPort}/#token=${token}`,
-    close: () => new Promise<void>((resolve) => {
-      feed.close();
-      server.close(() => resolve());
-      server.closeAllConnections();
-    }),
+    close: () =>
+      new Promise<void>((resolve) => {
+        feed.close();
+        server.close(() => resolve());
+        server.closeAllConnections();
+      }),
   };
 }
 
@@ -147,7 +172,8 @@ async function readBody(req: IncomingMessage): Promise<{ json: Body } | Refusal>
   let size = 0;
   for await (const chunk of req) {
     size += (chunk as Buffer).length;
-    if (size > MAX_BODY_BYTES) return { status: 413, message: `request bodies are limited to ${MAX_BODY_BYTES} bytes` };
+    if (size > MAX_BODY_BYTES)
+      return { status: 413, message: `request bodies are limited to ${MAX_BODY_BYTES} bytes` };
     chunks.push(chunk as Buffer);
   }
   let json: unknown;
@@ -156,12 +182,17 @@ async function readBody(req: IncomingMessage): Promise<{ json: Body } | Refusal>
   } catch {
     return { status: 400, message: 'the request body is not valid JSON' };
   }
-  if (typeof json !== 'object' || json === null || Array.isArray(json)) return { status: 400, message: 'the request body must be a JSON object' };
+  if (typeof json !== 'object' || json === null || Array.isArray(json))
+    return { status: 400, message: 'the request body must be a JSON object' };
   return { json: json as Body };
 }
 
 /** Sends a JSON response; honours If-None-Match when the response has an ETag. */
-function send(res: ServerResponse, req: IncomingMessage, { status, body, etag }: ApiResponse): void {
+function send(
+  res: ServerResponse,
+  req: IncomingMessage,
+  { status, body, etag }: ApiResponse,
+): void {
   // A body nobody read would be taken as the next request on a kept-alive connection.
   if (!req.readableEnded) req.resume();
   const headers: Record<string, string> = { ...SECURITY_HEADERS, 'Cache-Control': 'no-store' };

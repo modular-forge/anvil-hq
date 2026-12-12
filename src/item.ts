@@ -5,8 +5,22 @@ import { parseHeader, serializeDocument, splitDocument } from './frontmatter.ts'
 import type { Item, ItemFields, Step } from './types.ts';
 
 export const FIELD_ORDER = [
-  'id', 'title', 'kind', 'status', 'since', 'created', 'priority', 'reason', 'evidence',
-  'release', 'parent', 'related', 'labels', 'links', 'aliases', 'supersededBy',
+  'id',
+  'title',
+  'kind',
+  'status',
+  'since',
+  'created',
+  'priority',
+  'reason',
+  'evidence',
+  'release',
+  'parent',
+  'related',
+  'labels',
+  'links',
+  'aliases',
+  'supersededBy',
 ] as const;
 export const DATE_FIELDS: ReadonlySet<string> = new Set(['since', 'created']);
 
@@ -39,7 +53,13 @@ export function parseSteps(body: string): Step[] {
     if (!match) return;
     const checked = match[1] !== ' ';
     const stepText = match[2] ?? '';
-    steps.push({ index: steps.length + 1, line, checked, skipped: checked && SKIPPED.test(stepText), text: stepText });
+    steps.push({
+      index: steps.length + 1,
+      line,
+      checked,
+      skipped: checked && SKIPPED.test(stepText),
+      text: stepText,
+    });
   });
   return steps;
 }
@@ -51,7 +71,10 @@ export function parseSteps(body: string): Step[] {
 export function descriptionOf(body: string): string {
   const stepLines = new Set(parseSteps(body).map((step) => step.line));
   const lines = body.split('\n').filter((_, line) => !stepLines.has(line));
-  return lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  return lines
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
 }
 
 /**

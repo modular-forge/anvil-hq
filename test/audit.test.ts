@@ -21,24 +21,57 @@ describe('audit', () => {
     const dir = makeSpace(t, {
       'projects.json': {
         ...REGISTRY,
-        projects: [...REGISTRY.projects, { id: 'gamma', prefix: 'GA', name: 'Gamma', state: 'paused', kind: 'tooling', release: 'none' }],
+        projects: [
+          ...REGISTRY.projects,
+          {
+            id: 'gamma',
+            prefix: 'GA',
+            name: 'Gamma',
+            state: 'paused',
+            kind: 'tooling',
+            release: 'none',
+          },
+        ],
       },
       // A feature whose tasks are all closed (one cancelled), still open.
       ...item('alpha', 'AL-1', { kind: 'feature', status: 'doing', since: '2026-11-08' }),
-      ...item('alpha', 'AL-2', { parent: 'AL-1', status: 'done', evidence: 'x', since: '2026-11-08' }),
+      ...item('alpha', 'AL-2', {
+        parent: 'AL-1',
+        status: 'done',
+        evidence: 'x',
+        since: '2026-11-08',
+      }),
       ...item('alpha', 'AL-3', { parent: 'AL-1', status: 'cancelled', reason: 'x' }),
       // Every step resolved, still open; and too long in doing.
-      ...item('alpha', 'AL-4', { status: 'doing', since: '2026-10-01' }, [step(true, 'One'), '- [x] ~~Two~~ (skipped: not needed)'].join('\n')),
+      ...item(
+        'alpha',
+        'AL-4',
+        { status: 'doing', since: '2026-10-01' },
+        [step(true, 'One'), '- [x] ~~Two~~ (skipped: not needed)'].join('\n'),
+      ),
       // Blocked for long; done for long in a versioned project.
-      ...item('alpha', 'AL-5', { status: 'blocked', reason: 'Waiting for the supplier', since: '2026-09-01' }),
+      ...item('alpha', 'AL-5', {
+        status: 'blocked',
+        reason: 'Waiting for the supplier',
+        since: '2026-09-01',
+      }),
       ...item('alpha', 'AL-6', { status: 'done', evidence: 'x', since: '2026-09-01' }),
       // Done for long in an unversioned project: that is simply finished.
       ...item('beta', 'BE-1', { status: 'done', evidence: 'x', since: '2026-09-01' }),
       // An old inbox item, and work in doing inside a paused project.
-      ...item('inbox', 'IN-1', { kind: 'idea', status: 'backlog', created: '2026-09-01', since: '2026-09-01' }),
+      ...item('inbox', 'IN-1', {
+        kind: 'idea',
+        status: 'backlog',
+        created: '2026-09-01',
+        since: '2026-09-01',
+      }),
       ...item('gamma', 'GA-1', { status: 'doing', since: '2026-11-09' }),
     });
-    assert.deepEqual(validateSpace(dir).errors, [], 'the audit works on data that follows the rules');
+    assert.deepEqual(
+      validateSpace(dir).errors,
+      [],
+      'the audit works on data that follows the rules',
+    );
 
     const found = audit(openSpace(dir), NOW).map((f) => `${f.check} ${f.id ?? f.project}`);
     assert.deepEqual(found, [
@@ -52,17 +85,26 @@ describe('audit', () => {
       'inactive-project-work GA-1',
       'old-inbox IN-1',
     ]);
-    assert.deepEqual(audit(openSpace(dir), NOW, { project: 'gamma' }).map((f) => f.check), ['inactive-project-work']);
+    assert.deepEqual(
+      audit(openSpace(dir), NOW, { project: 'gamma' }).map((f) => f.check),
+      ['inactive-project-work'],
+    );
   });
 
   it('leaves alone what is within its time, and features with open tasks', (t) => {
-    const recent = (days: number) => new Date(NOW.getTime() - days * 86_400_000).toISOString().slice(0, 10);
+    const recent = (days: number) =>
+      new Date(NOW.getTime() - days * 86_400_000).toISOString().slice(0, 10);
     const dir = makeSpace(t, {
       ...item('alpha', 'AL-1', { kind: 'feature', status: 'doing', since: recent(1) }),
       ...item('alpha', 'AL-2', { parent: 'AL-1', status: 'done', evidence: 'x', since: recent(2) }),
       ...item('alpha', 'AL-3', { parent: 'AL-1', status: 'todo' }),
       ...item('alpha', 'AL-4', { status: 'doing', since: recent(AUDIT_DAYS.doing) }),
-      ...item('beta', 'BE-1', { status: 'todo' }, [step(true, 'Started'), step(false, 'Finish')].join('\n')),
+      ...item(
+        'beta',
+        'BE-1',
+        { status: 'todo' },
+        [step(true, 'Started'), step(false, 'Finish')].join('\n'),
+      ),
     });
     assert.deepEqual(audit(openSpace(dir), NOW), []);
   });
@@ -76,7 +118,13 @@ describe('anvil audit', () => {
     });
     const run = async (...args: string[]) => {
       const io = captureIo();
-      const code = await main([...args, '--data', dir], { stdout: io.stdout, stderr: io.stderr, env: {}, cwd: dir, now: () => NOW });
+      const code = await main([...args, '--data', dir], {
+        stdout: io.stdout,
+        stderr: io.stderr,
+        env: {},
+        cwd: dir,
+        now: () => NOW,
+      });
       return { code, out: io.out.stdout };
     };
     const text = await run('audit');
@@ -84,7 +132,10 @@ describe('anvil audit', () => {
     assert.match(text.out, /alpha {2}AL-1 {2}AL-1 has been blocked for \d+ days: Waiting/);
     assert.match(text.out, /1 finding\(s\)/);
     const json = JSON.parse((await run('audit', '--json')).out) as { check: string }[];
-    assert.deepEqual(json.map((f) => f.check), ['stale-blocked']);
+    assert.deepEqual(
+      json.map((f) => f.check),
+      ['stale-blocked'],
+    );
     assert.match((await run('audit', '--project', 'beta')).out, /Nothing to point out/);
   });
 });

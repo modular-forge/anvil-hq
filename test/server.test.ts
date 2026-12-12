@@ -11,16 +11,24 @@ import { startTestServer } from './server-support.ts';
 import { REGISTRY, item, itemText, fields, makeSpace, type SpaceFiles } from './support.ts';
 
 const FILES: SpaceFiles = {
-  ...item('alpha', 'AL-1', { kind: 'feature', status: 'doing', aliases: ['BE-7'] }, '- [x] One\n- [ ] Two\n- [x] ~~Three~~ (skipped: not needed)\n'),
+  ...item(
+    'alpha',
+    'AL-1',
+    { kind: 'feature', status: 'doing', aliases: ['BE-7'] },
+    '- [x] One\n- [ ] Two\n- [x] ~~Three~~ (skipped: not needed)\n',
+  ),
   ...item('alpha', 'AL-2', { parent: 'AL-1' }),
   ...item('alpha', 'AL-3', { status: 'cancelled', reason: 'Not wanted' }),
-  'projects/alpha/archive/2025/AL-4.md': itemText(fields('AL-4', { status: 'done', evidence: 'PR 4' })),
+  'projects/alpha/archive/2025/AL-4.md': itemText(
+    fields('AL-4', { status: 'done', evidence: 'PR 4' }),
+  ),
   ...item('beta', 'BE-1', { title: 'Find the needle here' }),
   ...item('inbox', 'IN-1', { kind: 'idea', status: 'backlog' }),
   'projects/alpha/journal/2026-11-09.md': '## 10:00\n\nTalked about AL-1 and the needle.\n',
 };
 
-const serve = (t: TestContext, files: SpaceFiles = FILES, options: Partial<ServerOptions> = {}) => startTestServer(t, files, options);
+const serve = (t: TestContext, files: SpaceFiles = FILES, options: Partial<ServerOptions> = {}) =>
+  startTestServer(t, files, options);
 
 describe('server security', () => {
   it('rejects API requests without the right token', async (t) => {
@@ -33,11 +41,18 @@ describe('server security', () => {
 
   it('rejects a foreign Host header (DNS rebinding), even with the token', async (t) => {
     const { call, server } = await serve(t);
-    for (const host of ['evil.example', `evil.example:${server.port}`, `127.0.0.1:${server.port + 1}`]) {
+    for (const host of [
+      'evil.example',
+      `evil.example:${server.port}`,
+      `127.0.0.1:${server.port + 1}`,
+    ]) {
       assert.equal((await call('/api/space', { headers: { host } })).status, 403, host);
       assert.equal((await call('/', { headers: { host } })).status, 403, host);
     }
-    assert.equal((await call('/api/space', { headers: { host: `localhost:${server.port}` } })).status, 200);
+    assert.equal(
+      (await call('/api/space', { headers: { host: `localhost:${server.port}` } })).status,
+      200,
+    );
   });
 
   it('rejects other origins and cross-site requests, and sends no CORS headers', async (t) => {
@@ -45,18 +60,57 @@ describe('server security', () => {
     const foreign = await call('/api/space', { headers: { origin: 'http://evil.example' } });
     assert.equal(foreign.status, 403);
     assert.equal(foreign.headers['access-control-allow-origin'], undefined);
-    assert.equal((await call('/api/space', { headers: { origin: 'http://localhost:3000' } })).status, 403);
-    assert.equal((await call('/api/space', { headers: { 'sec-fetch-site': 'same-site' } })).status, 403);
-    assert.equal((await call('/api/space', { headers: { 'sec-fetch-site': 'cross-site' } })).status, 403);
-    const own = await call('/api/space', { headers: { origin: `http://127.0.0.1:${server.port}`, 'sec-fetch-site': 'same-origin' } });
+    assert.equal(
+      (await call('/api/space', { headers: { origin: 'http://localhost:3000' } })).status,
+      403,
+    );
+    assert.equal(
+      (await call('/api/space', { headers: { 'sec-fetch-site': 'same-site' } })).status,
+      403,
+    );
+    assert.equal(
+      (await call('/api/space', { headers: { 'sec-fetch-site': 'cross-site' } })).status,
+      403,
+    );
+    const own = await call('/api/space', {
+      headers: { origin: `http://127.0.0.1:${server.port}`, 'sec-fetch-site': 'same-origin' },
+    });
     assert.equal(own.status, 200);
   });
 
   it('accepts only JSON bodies, once the token is right, and only the methods each path has', async (t) => {
     const { call } = await serve(t);
-    assert.equal((await call('/api/items', { method: 'POST', body: 'a=1', headers: { 'content-type': 'application/x-www-form-urlencoded' } })).status, 415);
-    assert.equal((await call('/api/items', { method: 'POST', body: '{}', headers: { 'content-type': 'text/plain' } })).status, 415);
-    assert.equal((await call('/api/items', { method: 'POST', body: '{}', token: false, headers: { 'content-type': 'application/json' } })).status, 401);
+    assert.equal(
+      (
+        await call('/api/items', {
+          method: 'POST',
+          body: 'a=1',
+          headers: { 'content-type': 'application/x-www-form-urlencoded' },
+        })
+      ).status,
+      415,
+    );
+    assert.equal(
+      (
+        await call('/api/items', {
+          method: 'POST',
+          body: '{}',
+          headers: { 'content-type': 'text/plain' },
+        })
+      ).status,
+      415,
+    );
+    assert.equal(
+      (
+        await call('/api/items', {
+          method: 'POST',
+          body: '{}',
+          token: false,
+          headers: { 'content-type': 'application/json' },
+        })
+      ).status,
+      401,
+    );
     assert.equal((await call('/api/items', { method: 'PUT', json: {} })).status, 405);
     assert.equal((await call('/api/items', { method: 'DELETE' })).status, 405);
     assert.equal((await call('/api/space', { method: 'POST', json: {} })).status, 404);
@@ -65,8 +119,15 @@ describe('server security', () => {
 
   it('sends the security headers on every response', async (t) => {
     const { call } = await serve(t);
-    for (const reply of [await call('/'), await call('/api/space'), await call('/api/space', { token: false })]) {
-      assert.match(String(reply.headers['content-security-policy']), /default-src 'self'.*frame-ancestors 'none'/);
+    for (const reply of [
+      await call('/'),
+      await call('/api/space'),
+      await call('/api/space', { token: false }),
+    ]) {
+      assert.match(
+        String(reply.headers['content-security-policy']),
+        /default-src 'self'.*frame-ancestors 'none'/,
+      );
       assert.match(String(reply.headers['content-security-policy']), /base-uri 'self'/);
       assert.equal(reply.headers['x-content-type-options'], 'nosniff');
       assert.equal(reply.headers['referrer-policy'], 'no-referrer');
@@ -97,7 +158,16 @@ describe('server static files', () => {
 
   it('never serves dotfiles, unknown types or anything outside the board', async (t) => {
     const { call } = await serve(t);
-    for (const path of ['/.env', '/../secret.txt', '/..%2Fsecret.txt', '/%2e%2e/secret.txt', '/assets/..%5C..%5Csecret.txt', '/missing.js', '/index.exe', '/%E0%A4%A']) {
+    for (const path of [
+      '/.env',
+      '/../secret.txt',
+      '/..%2Fsecret.txt',
+      '/%2e%2e/secret.txt',
+      '/assets/..%5C..%5Csecret.txt',
+      '/missing.js',
+      '/index.exe',
+      '/%E0%A4%A',
+    ]) {
       const reply = await call(path);
       assert.ok(reply.status === 404 || reply.status === 400, `${path} → ${reply.status}`);
       assert.doesNotMatch(reply.text, /SECRET|outside/, path);
@@ -114,7 +184,10 @@ describe('server static files', () => {
 
 describe('server read API', () => {
   it('describes the space: projects with counts, their place in the order of focus, validity and a stamp', async (t) => {
-    const { call, dir } = await serve(t, { ...FILES, 'projects.json': { ...REGISTRY, focus: ['beta'] } });
+    const { call, dir } = await serve(t, {
+      ...FILES,
+      'projects.json': { ...REGISTRY, focus: ['beta'] },
+    });
     const space = (await call('/api/space')).json();
     assert.equal(space.readOnly, false);
     assert.equal(space.problemCount, 0);
@@ -136,7 +209,9 @@ describe('server read API', () => {
     const { call } = await serve(t, { ...FILES, ...item('alpha', 'AL-9', { kind: 'chore' }) });
     const space = (await call('/api/space')).json();
     assert.equal(space.readOnly, true);
-    assert.ok(space.problems.some((p: { file: string }) => p.file === 'projects/alpha/items/AL-9.md'));
+    assert.ok(
+      space.problems.some((p: { file: string }) => p.file === 'projects/alpha/items/AL-9.md'),
+    );
   });
 
   it('answers 503 when projects.json cannot be read', async (t) => {
@@ -149,7 +224,13 @@ describe('server read API', () => {
 
   it('lists items without cancelled or archived ones, unless all=1', async (t) => {
     const { call } = await serve(t);
-    const ids = (path: string) => call(path).then((r) => r.json().map((i: { id: string }) => i.id).sort());
+    const ids = (path: string) =>
+      call(path).then((r) =>
+        r
+          .json()
+          .map((i: { id: string }) => i.id)
+          .sort(),
+      );
     assert.deepEqual(await ids('/api/items?project=alpha'), ['AL-1', 'AL-2']);
     assert.deepEqual(await ids('/api/items?project=alpha&all=1'), ['AL-1', 'AL-2', 'AL-3', 'AL-4']);
     assert.deepEqual(await ids('/api/items'), ['AL-1', 'AL-2', 'BE-1', 'IN-1']);
@@ -168,7 +249,10 @@ describe('server read API', () => {
     assert.equal(detail.fields.title, 'Item AL-1');
     assert.equal(detail.steps.length, 3);
     assert.equal(detail.steps[2].skipped, true);
-    assert.deepEqual(detail.children.map((c: { id: string }) => c.id), ['AL-2']);
+    assert.deepEqual(
+      detail.children.map((c: { id: string }) => c.id),
+      ['AL-2'],
+    );
     assert.equal(reply.headers.etag, detail.etag);
 
     assert.equal((await call('/api/items/BE-7')).json().id, 'AL-1');
@@ -180,7 +264,10 @@ describe('server read API', () => {
     const { call, dir } = await serve(t);
     const { etag } = (await call('/api/items/AL-2')).headers;
     assert.ok(etag);
-    assert.equal((await call('/api/items/AL-2', { headers: { 'if-none-match': etag } })).status, 304);
+    assert.equal(
+      (await call('/api/items/AL-2', { headers: { 'if-none-match': etag } })).status,
+      304,
+    );
     const file = join(dir, 'projects/alpha/items/AL-2.md');
     writeFileSync(file, itemText(fields('AL-2', { parent: 'AL-1', title: 'Renamed' })));
     utimesSync(file, new Date(), new Date(Date.now() + 5000));
@@ -191,7 +278,9 @@ describe('server read API', () => {
 
   it('lists and reads journal notes, only those the space has', async (t) => {
     const { call } = await serve(t);
-    assert.deepEqual((await call('/api/projects/alpha/journal')).json(), [{ date: '2026-11-09', file: 'projects/alpha/journal/2026-11-09.md' }]);
+    assert.deepEqual((await call('/api/projects/alpha/journal')).json(), [
+      { date: '2026-11-09', file: 'projects/alpha/journal/2026-11-09.md' },
+    ]);
     const note = (await call('/api/projects/alpha/journal/2026-11-09')).json();
     assert.match(note.text, /Talked about AL-1/);
     assert.equal((await call('/api/projects/alpha/journal/2026-11-08')).status, 404);
@@ -202,7 +291,10 @@ describe('server read API', () => {
   it('searches items and journal notes', async (t) => {
     const { call } = await serve(t);
     const found = (await call('/api/search?q=needle')).json();
-    assert.deepEqual(found.items.map((i: { id: string }) => i.id), ['BE-1']);
+    assert.deepEqual(
+      found.items.map((i: { id: string }) => i.id),
+      ['BE-1'],
+    );
     assert.equal(found.journal.length, 1);
     assert.equal((await call('/api/search?q=needle&project=alpha')).json().items.length, 0);
     assert.equal((await call('/api/search')).status, 400);
@@ -216,56 +308,74 @@ describe('server change feed', () => {
     return new Promise((resolve, reject) => {
       let text = '';
       let opened = false;
-      const req = request({ host: '127.0.0.1', port, path: '/api/events', headers: { 'x-anvil-token': 'test-token' } }, (res) => {
-        assert.match(String(res.headers['content-type']), /text\/event-stream/);
-        res.setEncoding('utf8');
-        res.on('data', (chunk) => {
-          text += chunk;
-          if (!opened && text.includes('event: hello')) {
-            opened = true;
-            onOpen();
-          }
-          if (until.test(text)) {
-            clearTimeout(timer);
-            req.destroy();
-            resolve(text);
-          }
-        });
-      });
+      const req = request(
+        {
+          host: '127.0.0.1',
+          port,
+          path: '/api/events',
+          headers: { 'x-anvil-token': 'test-token' },
+        },
+        (res) => {
+          assert.match(String(res.headers['content-type']), /text\/event-stream/);
+          res.setEncoding('utf8');
+          res.on('data', (chunk) => {
+            text += chunk;
+            if (!opened && text.includes('event: hello')) {
+              opened = true;
+              onOpen();
+            }
+            if (until.test(text)) {
+              clearTimeout(timer);
+              req.destroy();
+              resolve(text);
+            }
+          });
+        },
+      );
       const timer = setTimeout(() => {
         req.destroy();
         reject(new Error(`timed out; got:\n${text}`));
       }, 8000);
-      req.on('error', (error) => { if (!until.test(text)) reject(error); });
+      req.on('error', (error) => {
+        if (!until.test(text)) reject(error);
+      });
       req.end();
     });
   }
 
   it('announces changes to data files, not to hidden temp files', async (t) => {
     const { server, dir } = await serve(t);
-    const text = await stream(server.port, () => {
-      // Give the watcher a moment to settle before writing.
-      setTimeout(() => {
-        writeFileSync(join(dir, 'projects/alpha/items/.AL-2.md.abcd.tmp'), 'temp');
-        writeFileSync(join(dir, 'projects/alpha/items/AL-5.md'), itemText(fields('AL-5')));
-      }, 100);
-    }, /event: change\ndata: .*AL-5\.md/);
+    const text = await stream(
+      server.port,
+      () => {
+        // Give the watcher a moment to settle before writing.
+        setTimeout(() => {
+          writeFileSync(join(dir, 'projects/alpha/items/.AL-2.md.abcd.tmp'), 'temp');
+          writeFileSync(join(dir, 'projects/alpha/items/AL-5.md'), itemText(fields('AL-5')));
+        }, 100);
+      },
+      /event: change\ndata: .*AL-5\.md/,
+    );
     assert.match(text, /^event: hello\ndata: {"watching":true}/);
     assert.doesNotMatch(text, /\.tmp/);
   });
 
   it('announces a moved git ref without a path, and ignores the rest of .git', async (t) => {
     const { server, dir } = await serve(t);
-    const text = await stream(server.port, () => {
-      // Everything is written in one go: the stream ends at the first change, and the folder
-      // itself may already cause it.
-      setTimeout(() => {
-        mkdirSync(join(dir, '.git/refs/heads'), { recursive: true });
-        writeFileSync(join(dir, '.git/index'), 'index');
-        writeFileSync(join(dir, '.git/refs/heads/main.lock'), 'lock');
-        writeFileSync(join(dir, '.git/refs/heads/main'), '0123abc');
-      }, 100);
-    }, /event: change\ndata: .*\n\n/);
+    const text = await stream(
+      server.port,
+      () => {
+        // Everything is written in one go: the stream ends at the first change, and the folder
+        // itself may already cause it.
+        setTimeout(() => {
+          mkdirSync(join(dir, '.git/refs/heads'), { recursive: true });
+          writeFileSync(join(dir, '.git/index'), 'index');
+          writeFileSync(join(dir, '.git/refs/heads/main.lock'), 'lock');
+          writeFileSync(join(dir, '.git/refs/heads/main'), '0123abc');
+        }, 100);
+      },
+      /event: change\ndata: .*\n\n/,
+    );
     assert.match(text, /event: change\ndata: {"paths":\[\]}/);
   });
 

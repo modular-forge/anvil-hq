@@ -1,7 +1,7 @@
 ---
 name: wrap-up
 description: Close a work session. Bring the project's anvil items up to date with what was done (steps, statuses with evidence, new follow-ups, a journal note) after the user approves the list, and remind them to push. Use when the user says they are done for the day, are stopping work, or are switching to another project or conversation, in any language.
-argument-hint: "[project id]"
+argument-hint: '[project id]'
 allowed-tools: Bash(anvil briefing) Bash(anvil briefing *) Bash(anvil item list *) Bash(anvil item show *) Bash(anvil audit) Bash(anvil audit *) Bash(git status) Bash(git status *) Bash(git log *)
 ---
 
@@ -50,6 +50,7 @@ the commands this skill may run without asking are written that way, and other f
      next, open questions; a few lines).
 
    Then ask: "Apply these changes?" and wait.
+
 5. **Apply** the approved commands one at a time, in order. Stop at the first refusal and show it.
 6. **Close:** run `anvil briefing` again and say what changed. If it reports unpushed commits in the
    data space, or `git status -sb` shows the project's branch ahead of its remote, remind the user

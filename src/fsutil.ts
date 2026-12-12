@@ -2,7 +2,16 @@
 // transient locks that Windows editors and antivirus software hold on files.
 
 import { randomBytes } from 'node:crypto';
-import { closeSync, fsyncSync, mkdirSync, openSync, renameSync, statSync, unlinkSync, writeSync } from 'node:fs';
+import {
+  closeSync,
+  fsyncSync,
+  mkdirSync,
+  openSync,
+  renameSync,
+  statSync,
+  unlinkSync,
+  writeSync,
+} from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative } from 'node:path';
 import { ConflictError } from './errors.ts';
 
@@ -50,12 +59,17 @@ export function mtimeOf(file: string): number | null {
  * With `expectMtimeMs`, refuses to write if the file changed since it was read (null: it must not
  * exist yet).
  */
-export function writeAtomic(file: string, text: string, { expectMtimeMs }: { expectMtimeMs?: number | null } = {}): void {
+export function writeAtomic(
+  file: string,
+  text: string,
+  { expectMtimeMs }: { expectMtimeMs?: number | null } = {},
+): void {
   mkdirSync(dirname(file), { recursive: true });
   const temp = join(dirname(file), `.${basename(file)}.${randomBytes(4).toString('hex')}.tmp`);
   writeNew(temp, text);
   try {
-    if (expectMtimeMs !== undefined && mtimeOf(file) !== expectMtimeMs) throw new ConflictError(file);
+    if (expectMtimeMs !== undefined && mtimeOf(file) !== expectMtimeMs)
+      throw new ConflictError(file);
     retry(() => renameSync(temp, file), { when: (error) => TRANSIENT.has(errorCode(error) ?? '') });
   } catch (error) {
     try {

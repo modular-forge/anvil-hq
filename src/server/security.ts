@@ -41,7 +41,10 @@ export interface Refusal {
 export function checkRequest(headers: IncomingHttpHeaders, port: number): Refusal | null {
   const host = headers.host?.toLowerCase();
   if (!host || !allowedHosts(port).includes(host)) {
-    return { status: 403, message: 'unexpected Host header: open the board at the URL that `anvil serve` printed' };
+    return {
+      status: 403,
+      message: 'unexpected Host header: open the board at the URL that `anvil serve` printed',
+    };
   }
   const origin = headers.origin;
   if (origin !== undefined && !allowedOrigins(port).includes(origin)) {
@@ -56,15 +59,23 @@ export function checkRequest(headers: IncomingHttpHeaders, port: number): Refusa
 }
 
 /** Checks that apply to API requests on top of checkRequest. */
-export function checkApi(method: string, headers: IncomingHttpHeaders, token: string): Refusal | null {
+export function checkApi(
+  method: string,
+  headers: IncomingHttpHeaders,
+  token: string,
+): Refusal | null {
   const given = headers[TOKEN_HEADER];
   if (typeof given !== 'string' || !tokenMatches(given, token)) {
-    return { status: 401, message: 'missing or wrong token: open the board at the URL that `anvil serve` printed' };
+    return {
+      status: 401,
+      message: 'missing or wrong token: open the board at the URL that `anvil serve` printed',
+    };
   }
   // A body that is not JSON could come from a plain HTML form; only JSON is accepted.
   if (method === 'POST' || method === 'PATCH' || method === 'PUT') {
     const type = headers['content-type']?.split(';')[0]?.trim().toLowerCase();
-    if (type !== 'application/json') return { status: 415, message: 'request bodies must be application/json' };
+    if (type !== 'application/json')
+      return { status: 415, message: 'request bodies must be application/json' };
   }
   return null;
 }

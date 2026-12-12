@@ -25,7 +25,10 @@ export class ChangeFeed {
   #debounceMs: number;
   #watching = false;
 
-  constructor(dir: string, { watch: enabled = true, debounceMs = 100, heartbeatMs = 25_000 }: FeedOptions = {}) {
+  constructor(
+    dir: string,
+    { watch: enabled = true, debounceMs = 100, heartbeatMs = 25_000 }: FeedOptions = {},
+  ) {
     this.#dir = dir;
     this.#debounceMs = debounceMs;
     if (enabled) this.#start();
@@ -40,7 +43,11 @@ export class ChangeFeed {
 
   /** Turns `res` into an event stream. The first event tells whether to poll. */
   subscribe(res: ServerResponse): void {
-    res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
+    res.writeHead(200, {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-store',
+      Connection: 'keep-alive',
+    });
     res.write(event('hello', { watching: this.#watching }));
     this.#clients.add(res);
     res.on('close', () => this.#clients.delete(res));
