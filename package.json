@@ -16,8 +16,10 @@
     "test": "node --test \"test/**/*.test.ts\"",
     "validate:examples": "node bin/anvil.ts validate --data examples",
     "leaks": "node scripts/check-leaks.ts --all",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "hooks": "git config core.hooksPath .githooks",
-    "check": "npm run typecheck && npm test && npm run validate:examples && npm run leaks"
+    "check": "npm run format:check && npm run typecheck && npm test && npm run validate:examples && npm run leaks"
   },
   "repository": {
     "type": "git",
@@ -25,6 +27,7 @@
   },
   "devDependencies": {
     "@types/node": "24.19.4",
+    "prettier": "3.10.2",
     "typescript": "7.0.2"
   }
 }

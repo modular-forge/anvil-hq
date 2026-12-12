@@ -1,0 +1,14 @@
+package-lock.json
+coverage/
+
+# The board has its own tooling (ESLint in ui/), and ui-dist/ is its build output
+ui/
+ui-dist/
+
+# The example data space is written by anvil itself, in the style of the data format
+examples/
+
+# Claude Code and OpenSpec: files their own tools write
+.claude/
+.mcp.json
+openspec/
