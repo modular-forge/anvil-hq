@@ -1,0 +1,100 @@
+schema: spec-driven
+
+# claude-harness base layer, shared by every template. `openspec init` keeps this file.
+# Constraints an agent cannot infer from the code; CLAUDE.md and .claude/rules/ hold the rest.
+context: |
+  Write every artifact (proposal, specs, design, tasks) in English, even when the user writes in Spanish.
+  The repository is public (MIT): no secrets, personal data, internal hostnames or IPs, or personal paths. Never copy anything from a real data space: examples and test data are made up.
+  Runtime: a local CLI (Node 24+, TypeScript run by type stripping, no runtime dependencies) plus `anvil serve`, a server bound to 127.0.0.1 for the Angular board in ui/. No network access besides git remotes of the user's data space.
+  The data format is a public contract: docs/format.md, schema/*.schema.json and examples/ change together, with schemaVersion and a migration when existing data would break.
+
+rules:
+  proposal:
+    - >-
+      Open the proposal with the user's request, quoted word for word under `## Request`. Add no
+      requirement, constraint or justification the user did not give: where something is
+      missing or unclear, ask instead of filling it in.
+    - >-
+      State what is out of scope, so the change stops where the request stops.
+    - >-
+      Justify every new dependency: what it does that the platform and the existing code cannot,
+      who maintains it and what it adds to the install. No dependency is the default.
+  specs:
+    - >-
+      Scenarios describe behaviour a user or caller can observe, error cases included; no
+      implementation details.
+    - >-
+      One intention per change. A request that needs two becomes two changes.
+    - >-
+      When a requirement changes, edit only that requirement, its scenarios and the task that
+      implements it.
+  tasks:
+    - >-
+      Each task is a vertical step that leaves the project working and can be verified on its
+      own: about 50 changed lines and 3 files at most. Split anything bigger.
+    - >-
+      End every task with the agent that carries it out, as `→ agent-name`, taken from the Agents
+      table in CLAUDE.md (the project may have added its own agents). Name the files the task
+      creates or changes. Example:
+      `- [ ] 2.1 Add src/<feature>/<file>.ts; verify with its spec → <agent>`.
+    - >-
+      The agent's own model and effort fit most tasks. Raise them only when a task needs it, after
+      the agent: `→ <agent> (effort: high)` for tricky logic, security-sensitive code or a
+      failed earlier attempt; `(model: opus)` for a task whose purpose is analysis or finding
+      bugs. Never lower an analysis agent below `opus`.
+    - >-
+      Test first where the project's test runner can exercise the change: one failing test for
+      each rule the request asks for, and no tests it does not need. A task the runner cannot
+      exercise (CSS only, for example) is verified by hand instead, in a real browser for a
+      website, and the result is recorded in the PR.
+    - >-
+      One agent per task. Split work that needs two, for example the failing spec first
+      (→ testing), then the code that makes it pass (→ the implementing agent).
+    - >-
+      Each `## N.` group is a batch whose tasks run at the same time, so tasks in one group never
+      share a file and never need another's result: a task that depends on another goes in a
+      later group. At most one task per group uses a dev server or a browser, or runs
+      project-wide commands such as a coverage run. Tasks that must run in order go in
+      consecutive groups of one task.
+    - >-
+      Review is not a task: the review loop in .claude/rules/commits.md runs code-reviewer after
+      each group. Review depth follows risk, not size: a task exposed to the Internet, or that
+      handles authentication, personal data, processes or files from user input, goes in a
+      group of its own so its review can go deeper.
+    - >-
+      If the change alters the project's structure (a new folder or module boundary, an external
+      service, a new data flow), the last group has a task that updates docs/architecture.md
+      (→ docs): it describes the structure as it is now, so the task rewrites the affected
+      sections and never appends a history.
+
+operations:
+  apply:
+    guidance:
+      - >-
+        You orchestrate; you do not implement. Hand each task to the agent it names with the
+        Agent tool: give it the change name, the task number and text, and tell it to read the
+        change's proposal, design and tasks. If a task names no agent, or an agent this session
+        does not have, stop and ask the user.
+      - >-
+        If a task gives `(model: …)` or `(effort: …)` after its agent, pass them as the Agent
+        tool's `model` and `effort` parameters; otherwise leave both out so the agent's own
+        frontmatter applies.
+      - >-
+        Work group by group. Launch the agents of every pending task in the group at once, with
+        several Agent calls in one message, and wait for all of them before you go on. They share
+        the branch's working tree (no worktree isolation: a worktree starts from main, not from
+        this branch). If two tasks in a group touch the same file, run them one after the other.
+      - >-
+        Tell every agent: do only its task; never change a test, or loosen a check, only to make
+        it pass; and stop with a question when the task needs a decision that the proposal and
+        design do not make.
+      - >-
+        Agents do not edit tasks.md, run the definition of done or commit. When an agent returns,
+        read its summary and its files in the diff; mark the task done only if it is fully
+        implemented and its checks passed. Otherwise send it back to the same agent with what is
+        missing, or ask the user. After two attempts at a task without its checks passing, stop
+        and ask the user, with what was tried.
+      - >-
+        When the group is done, run the definition of done once and follow the review loop in
+        .claude/rules/commits.md for the whole group. After the user's OK, commit each
+        task on its own, staging only its files.

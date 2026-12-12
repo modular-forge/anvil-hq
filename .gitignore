@@ -1,5 +1,9 @@
 node_modules/
 
+# Claude Code: personal settings and instructions
+.claude/settings.local.json
+CLAUDE.local.md
+
 # Personal data never lives in this repository: it belongs in a separate, private data
 # repository. These entries catch a data space created here by mistake. The fake data
 # space in examples/ is not affected.
