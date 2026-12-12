@@ -199,16 +199,23 @@ The format is described in [docs/format.md](docs/format.md) and checked by the J
 
 ## Development
 
-Development needs two pinned dev dependencies (TypeScript and the Node type definitions) to
-check the types; using anvil does not.
+Development needs three pinned dev dependencies (TypeScript and the Node type definitions to
+check the types, Prettier to format); using anvil does not.
 
 ```bash
 npm ci                      # dev dependencies only, install scripts disabled in .npmrc
-npm run hooks               # once per clone: activates the pre-commit hook
-npm run check               # type check, unit tests, example data space and personal-data check
+npm run hooks               # once per clone: activates the pre-commit and pre-push hooks
+npm run check               # formatting, type check, unit tests, example data space and personal-data check
+npm run format              # format the files with Prettier (ui/ and examples/ are left out)
 npm run typecheck           # tsc, no output files
 npm test                    # unit tests (node:test)
 ```
+
+The pre-push hook refuses pushes to `main` (changes reach it through pull requests) and runs
+`npm run check` before any other push. The Claude Code setup in `.claude/` (agents, rules,
+permissions and a hook that formats every edited file) comes from a personal harness template,
+and `openspec/` holds the [OpenSpec](https://github.com/Fission-AI/OpenSpec) configuration and
+specs.
 
 This repository is public, so personal data must never reach it. Three layers guard it:
 

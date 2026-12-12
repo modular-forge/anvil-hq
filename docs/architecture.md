@@ -25,20 +25,21 @@ Two consequences shape the code:
   `namespace`, parameter properties or decorators.
 - Relative imports name the `.ts` file, and type-only imports use `import type`.
 
-`tsc` runs only to check the types (`npm run typecheck`, part of `npm run check`). TypeScript and
-`@types/node` are development dependencies; users never install them.
+`tsc` runs only to check the types (`npm run typecheck`, part of `npm run check`). TypeScript,
+`@types/node` and Prettier (`npm run format:check`, also part of `npm run check`) are development
+dependencies; users never install them.
 
 ## Modules
 
-| Layer | Modules | Role |
-| --- | --- | --- |
-| Entry | `bin/anvil.ts`, `src/cli.ts` | Parse arguments, pick the command, print, map errors to exit codes |
-| Commands | `store.ts`, `projects.ts`, `maintenance.ts`, `init.ts`, `briefing.ts`, `doctor.ts`, `migrate.ts` | One function per operation |
-| Releases | `release-git.ts` | Which done items a version has, from their evidence and the project's git history (`project release --ref`) |
-| Model | `types.ts`, `rules.ts`, `validate.ts`, `json-schema.ts` | The data model, status and closing rules, validation |
-| Files | `space.ts`, `item.ts`, `frontmatter.ts`, `registry.ts` | Reading a data space; parsing and writing items and `projects.json` |
-| System | `data-dir.ts`, `fsutil.ts`, `git.ts`, `errors.ts` | Finding the data space, safe writes, git, error types |
-| Server | `server/server.ts`, `server/security.ts`, `server/api.ts`, `server/writes.ts`, `server/push.ts`, `server/events.ts`, `server/static.ts` | `anvil serve`: the board's HTTP server, API and change feed |
+| Layer    | Modules                                                                                                                                 | Role                                                                                                        |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Entry    | `bin/anvil.ts`, `src/cli.ts`                                                                                                            | Parse arguments, pick the command, print, map errors to exit codes                                          |
+| Commands | `store.ts`, `projects.ts`, `maintenance.ts`, `init.ts`, `briefing.ts`, `doctor.ts`, `migrate.ts`                                        | One function per operation                                                                                  |
+| Releases | `release-git.ts`                                                                                                                        | Which done items a version has, from their evidence and the project's git history (`project release --ref`) |
+| Model    | `types.ts`, `rules.ts`, `validate.ts`, `json-schema.ts`                                                                                 | The data model, status and closing rules, validation                                                        |
+| Files    | `space.ts`, `item.ts`, `frontmatter.ts`, `registry.ts`                                                                                  | Reading a data space; parsing and writing items and `projects.json`                                         |
+| System   | `data-dir.ts`, `fsutil.ts`, `git.ts`, `errors.ts`                                                                                       | Finding the data space, safe writes, git, error types                                                       |
+| Server   | `server/server.ts`, `server/security.ts`, `server/api.ts`, `server/writes.ts`, `server/push.ts`, `server/events.ts`, `server/static.ts` | `anvil serve`: the board's HTTP server, API and change feed                                                 |
 
 Commands never print and never call `process.exit`: they return a result, and `cli.ts` decides
 how to show it (`--json` or text). That keeps every command testable in-process.
@@ -137,18 +138,18 @@ from the file's modification time; `If-None-Match` gets a `304`. Errors are
 command and commits the touched paths the same way, so the board can never write what
 `anvil validate` would reject:
 
-| Route | Operation |
-| --- | --- |
-| `POST /api/items` | `item create` (answers `201`) |
-| `PATCH /api/items/<id>` | `item set`; lists as arrays, `null` removes a field |
-| `POST /api/items/<id>/description` | `item describe` (`text`; empty removes it) |
-| `POST /api/items/<id>/status` | `item status`; `done` without evidence saves `confirmed by user (board)` |
-| `POST /api/items/<id>/move` | `item move` |
-| `POST /api/items/<id>/promote` | `project promote` |
-| `POST /api/items/<id>/steps` | `step add` |
-| `POST /api/items/<id>/steps/<n>` | `step check`, `uncheck` or `skip` (`action`) |
-| `POST /api/projects/<id>/journal` | `journal add` |
-| `POST /api/projects/<id>/release` | `project release` (`dryRun` for the preview; no `--ref` check, which needs the project's repository) |
+| Route                              | Operation                                                                                            |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `POST /api/items`                  | `item create` (answers `201`)                                                                        |
+| `PATCH /api/items/<id>`            | `item set`; lists as arrays, `null` removes a field                                                  |
+| `POST /api/items/<id>/description` | `item describe` (`text`; empty removes it)                                                           |
+| `POST /api/items/<id>/status`      | `item status`; `done` without evidence saves `confirmed by user (board)`                             |
+| `POST /api/items/<id>/move`        | `item move`                                                                                          |
+| `POST /api/items/<id>/promote`     | `project promote`                                                                                    |
+| `POST /api/items/<id>/steps`       | `step add`                                                                                           |
+| `POST /api/items/<id>/steps/<n>`   | `step check`, `uncheck` or `skip` (`action`)                                                         |
+| `POST /api/projects/<id>/journal`  | `journal add`                                                                                        |
+| `POST /api/projects/<id>/release`  | `project release` (`dryRun` for the preview; no `--ref` check, which needs the project's repository) |
 
 - Routes on an item need `If-Match` with the ETag the board last saw (`428` without it). If the
   file changed since, the answer is `409` with the current item under `current`, and nothing is
@@ -321,11 +322,11 @@ the Chrome already installed on the machine or CI runner, so no browser is downl
 
 ## Errors and exit codes
 
-| Code | Meaning | Error type |
-| --- | --- | --- |
-| 0 | Done | |
-| 1 | A rule or the data prevents it (also: `validate` found problems) | `AnvilError`, `ConflictError` |
-| 2 | The command line is wrong, or no data space was found | `UsageError`, `DataDirError` |
+| Code | Meaning                                                          | Error type                    |
+| ---- | ---------------------------------------------------------------- | ----------------------------- |
+| 0    | Done                                                             |                               |
+| 1    | A rule or the data prevents it (also: `validate` found problems) | `AnvilError`, `ConflictError` |
+| 2    | The command line is wrong, or no data space was found            | `UsageError`, `DataDirError`  |
 
 `anvil briefing` always exits with 0: it runs from a Claude Code session hook, which must never
 break a session.

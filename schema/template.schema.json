@@ -16,7 +16,12 @@
         "additionalProperties": false,
         "properties": {
           "kind": { "type": "string", "enum": ["task", "feature", "bug", "decision", "idea"] },
-          "title": { "description": "Also identifies the item: scaffolding skips a title the project already has.", "type": "string", "minLength": 1, "maxLength": 200 },
+          "title": {
+            "description": "Also identifies the item: scaffolding skips a title the project already has.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
           "priority": { "type": "string", "enum": ["high", "medium", "low"] },
           "labels": {
             "type": "array",

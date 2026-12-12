@@ -16,7 +16,9 @@ const run = async (argv: string[], options: Partial<Io> = {}) => {
 describe('anvil CLI', () => {
   it('prints help and the version', async () => {
     assert.match((await run(['--help'])).stdout, /Usage: anvil <command>/);
-    const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+    const { version } = JSON.parse(
+      readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
+    );
     assert.equal((await run(['--version'])).stdout, `${version}\n`);
   });
 
@@ -31,7 +33,10 @@ describe('anvil CLI', () => {
   });
 
   it('validates the example data space, with options before or after the command', async () => {
-    for (const argv of [['validate', '--data', EXAMPLES], ['--data', EXAMPLES, 'validate']]) {
+    for (const argv of [
+      ['validate', '--data', EXAMPLES],
+      ['--data', EXAMPLES, 'validate'],
+    ]) {
       const { code, stdout } = await run(argv);
       assert.equal(code, 0);
       assert.match(stdout, /^OK: 3 project\(s\), \d+ item\(s\)/);
@@ -39,7 +44,9 @@ describe('anvil CLI', () => {
   });
 
   it('lists problems and exits with 1 when the data is invalid', async (t) => {
-    const dir = makeSpace(t, { 'projects/alpha/items/AL-1.md': itemText(fields('AL-1', { status: 'blocked' })) });
+    const dir = makeSpace(t, {
+      'projects/alpha/items/AL-1.md': itemText(fields('AL-1', { status: 'blocked' })),
+    });
     const { code, stdout } = await run(['validate', '--data', dir]);
     assert.equal(code, 1);
     assert.match(stdout, /projects\/alpha\/items\/AL-1.md: status "blocked" needs a reason/);
@@ -50,19 +57,28 @@ describe('anvil CLI', () => {
     const dir = makeSpace(t, {});
     const { code, stdout } = await run(['validate', '--data', dir, '--json']);
     assert.equal(code, 0);
-    assert.deepEqual(JSON.parse(stdout), { ok: true, errors: [], stats: { projects: 2, items: 0 } });
+    assert.deepEqual(JSON.parse(stdout), {
+      ok: true,
+      errors: [],
+      stats: { projects: 2, items: 0 },
+    });
   });
 
   it('explains when no data space is found', async (t) => {
     const empty = makeSpace(t, { 'projects.json': undefined, 'readme.txt': 'x' });
-    const { code, stderr } = await run(['validate'], { cwd: empty, env: { APPDATA: empty, XDG_CONFIG_HOME: empty } });
+    const { code, stderr } = await run(['validate'], {
+      cwd: empty,
+      env: { APPDATA: empty, XDG_CONFIG_HOME: empty },
+    });
     assert.equal(code, 2);
     assert.match(stderr, /no data space found/);
   });
 
   it('runs as a real process through bin/anvil.ts', () => {
     const bin = fileURLToPath(new URL('../bin/anvil.ts', import.meta.url));
-    const out = execFileSync(process.execPath, [bin, 'validate', '--data', EXAMPLES], { encoding: 'utf8' });
+    const out = execFileSync(process.execPath, [bin, 'validate', '--data', EXAMPLES], {
+      encoding: 'utf8',
+    });
     assert.match(out, /^OK:/);
   });
 });

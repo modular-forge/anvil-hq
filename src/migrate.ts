@@ -15,15 +15,27 @@ export type Migration = (ctx: Context) => string[];
 export const MIGRATIONS: Record<number, Migration> = {};
 
 /** Refuses data written by a newer anvil. */
-export function migrate(ctx: Context, migrations: Record<number, Migration> = MIGRATIONS, current: number = CURRENT_VERSION): Change & { from: number; to: number } {
+export function migrate(
+  ctx: Context,
+  migrations: Record<number, Migration> = MIGRATIONS,
+  current: number = CURRENT_VERSION,
+): Change & { from: number; to: number } {
   const from = ctx.space.registry.schemaVersion;
   if (!Number.isInteger(from)) throw new AnvilError('projects.json has no valid schemaVersion');
-  if (from > current) throw new AnvilError(`the data is version ${from} but this anvil only knows up to ${current}: update anvil`);
+  if (from > current)
+    throw new AnvilError(
+      `the data is version ${from} but this anvil only knows up to ${current}: update anvil`,
+    );
   const paths: string[] = [];
   for (let version = from; version < current; version++) {
     const step = migrations[version];
     if (!step) throw new AnvilError(`no migration from version ${version} to ${version + 1}`);
     paths.push(...step(ctx));
   }
-  return { from, to: current, paths: [...new Set(paths)], message: `migrate: format version ${from} → ${current}` };
+  return {
+    from,
+    to: current,
+    paths: [...new Set(paths)],
+    message: `migrate: format version ${from} → ${current}`,
+  };
 }

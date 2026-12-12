@@ -3,9 +3,7 @@
     "target": "esnext",
     "module": "nodenext",
     "moduleResolution": "nodenext",
-    "types": [
-      "node"
-    ],
+    "types": ["node"],
     "noEmit": true,
     "strict": true,
     "noUncheckedIndexedAccess": true,
@@ -24,6 +22,7 @@
     "src/**/*.ts",
     "scripts/**/*.ts",
     "plugin/**/*.ts",
-    "test/**/*.ts"
+    "test/**/*.ts",
+    ".claude/hooks/**/*.ts"
   ]
 }

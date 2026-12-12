@@ -23,7 +23,10 @@ export interface DataLocation {
   source: string;
 }
 
-export function userConfigPath(env: Env = process.env, platform: string = process.platform): string {
+export function userConfigPath(
+  env: Env = process.env,
+  platform: string = process.platform,
+): string {
   if (platform === 'win32' && env.APPDATA) return join(env.APPDATA, 'anvil', 'config.json');
   return join(env.XDG_CONFIG_HOME || join(homedir(), '.config'), 'anvil', 'config.json');
 }
@@ -34,8 +37,12 @@ export function isDataSpace(dir: string): boolean {
   if (!existsSync(file)) return false;
   try {
     const registry: unknown = JSON.parse(readFileSync(file, 'utf8'));
-    return typeof registry === 'object' && registry !== null
-      && Object.hasOwn(registry, 'schemaVersion') && Array.isArray((registry as { projects?: unknown }).projects);
+    return (
+      typeof registry === 'object' &&
+      registry !== null &&
+      Object.hasOwn(registry, 'schemaVersion') &&
+      Array.isArray((registry as { projects?: unknown }).projects)
+    );
   } catch {
     return false;
   }
@@ -62,16 +69,25 @@ export function resolveDataDir({
 }: ResolveOptions = {}): DataLocation {
   const found = explicitLocation(flag, env, configFile, cwd) ?? searchUpwards(cwd);
   if (!found) {
-    throw new DataDirError('no data space found: pass --data <path>, set ANVIL_DATA, or run `anvil init`');
+    throw new DataDirError(
+      'no data space found: pass --data <path>, set ANVIL_DATA, or run `anvil init`',
+    );
   }
   if (!isDataSpace(found.dir)) {
-    throw new DataDirError(`${found.dir} (from ${found.source}) is not a data space: it has no valid projects.json`);
+    throw new DataDirError(
+      `${found.dir} (from ${found.source}) is not a data space: it has no valid projects.json`,
+    );
   }
   assertOutsideTool(found.dir, toolRoot);
   return found;
 }
 
-function explicitLocation(flag: string | undefined, env: Env, configFile: string, cwd: string): DataLocation | null {
+function explicitLocation(
+  flag: string | undefined,
+  env: Env,
+  configFile: string,
+  cwd: string,
+): DataLocation | null {
   if (flag) return { dir: resolve(cwd, flag), source: '--data' };
   if (env.ANVIL_DATA) return { dir: resolve(cwd, env.ANVIL_DATA), source: 'ANVIL_DATA' };
   if (!existsSync(configFile)) return null;
@@ -105,7 +121,9 @@ export function assertOutsideTool(dir: string, toolRoot: string = TOOL_ROOT): vo
   const root = realpathSync.native(toolRoot);
   if (!isInside(real, root)) return;
   if (isInside(real, join(root, 'examples'))) return;
-  throw new DataDirError(`refusing to use ${dir}: it is inside the anvil-hq repository, which is public. Keep your data in a separate private repository.`);
+  throw new DataDirError(
+    `refusing to use ${dir}: it is inside the anvil-hq repository, which is public. Keep your data in a separate private repository.`,
+  );
 }
 
 function isInside(child: string, parent: string): boolean {

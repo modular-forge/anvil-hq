@@ -5,13 +5,21 @@
       "kind": "task",
       "title": "Set up the repository and CI",
       "labels": ["setup"],
-      "steps": ["README with how to run the project", "License", "CI runs lint, tests and build on every pull request"]
+      "steps": [
+        "README with how to run the project",
+        "License",
+        "CI runs lint, tests and build on every pull request"
+      ]
     },
     {
       "kind": "task",
       "title": "Set up deployment",
       "labels": ["setup"],
-      "steps": ["Pick the hosting", "Deploy automatically from the main branch", "Custom domain with HTTPS"]
+      "steps": [
+        "Pick the hosting",
+        "Deploy automatically from the main branch",
+        "Custom domain with HTTPS"
+      ]
     },
     {
       "kind": "task",
@@ -21,7 +29,12 @@
     {
       "kind": "task",
       "title": "Check accessibility",
-      "steps": ["Keyboard navigation", "Colour contrast", "Screen reader labels", "Respects reduced motion"]
+      "steps": [
+        "Keyboard navigation",
+        "Colour contrast",
+        "Screen reader labels",
+        "Respects reduced motion"
+      ]
     },
     {
       "kind": "task",

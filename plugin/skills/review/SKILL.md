@@ -1,7 +1,7 @@
 ---
 name: review
 description: Audit the anvil data space for items whose status no longer matches reality, with the read-only anvil:auditor subagent. Reports each finding with its evidence and the command that would fix it; nothing changes until the user approves a fix.
-argument-hint: "[project id | all]"
+argument-hint: '[project id | all]'
 disable-model-invocation: true
 context: fork
 agent: anvil:auditor

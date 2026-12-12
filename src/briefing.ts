@@ -22,7 +22,10 @@ function byPriority(a: Item, b: Item): number {
 
 /** What to work on first in a project: what is in doing, else the todo item with the highest priority. */
 function nextItem(items: Item[]): Item | undefined {
-  return items.find((item) => item.fields.status === 'doing') ?? items.filter((item) => item.fields.status === 'todo').sort(byPriority)[0];
+  return (
+    items.find((item) => item.fields.status === 'doing') ??
+    items.filter((item) => item.fields.status === 'todo').sort(byPriority)[0]
+  );
 }
 
 /**
@@ -34,7 +37,9 @@ function focusLines(ctx: Context, project: Project): string[] {
   if (!focus.length) return [];
   const lines = focus.map((id, index) => {
     const other = ctx.projects.get(id);
-    const next = nextItem(ctx.space.items.filter((e) => e.project === id && !e.archived).map((e) => e.item));
+    const next = nextItem(
+      ctx.space.items.filter((e) => e.project === id && !e.archived).map((e) => e.item),
+    );
     const mark = id === project.id ? ', this project' : '';
     return `${index + 1}. ${other?.name ?? id} (${id})${mark}${next ? `: ${next.fields.id} ${next.fields.title} (${next.fields.status})` : ''}`;
   });
@@ -51,12 +56,17 @@ export function detectProject(ctx: Context, cwd: string): Project | null {
   const slug = repoSlug(originUrl(root));
   if (!slug) return null;
   const lower = slug.toLowerCase();
-  return [...ctx.projects.values()].find((p) => p.repos?.some((repo) => repo.toLowerCase() === lower)) ?? null;
+  return (
+    [...ctx.projects.values()].find((p) => p.repos?.some((repo) => repo.toLowerCase() === lower)) ??
+    null
+  );
 }
 
 /** Builds the briefing text for `project`. */
 export function briefing(ctx: Context, project: Project): string {
-  const items = ctx.space.items.filter((e) => e.project === project.id && !e.archived).map((e) => e.item);
+  const items = ctx.space.items
+    .filter((e) => e.project === project.id && !e.archived)
+    .map((e) => e.item);
   const inStatus = (status: string) => items.filter((item) => item.fields.status === status);
   const progress = (item: Item) => {
     const total = item.steps.length;
@@ -64,7 +74,9 @@ export function briefing(ctx: Context, project: Project): string {
   };
   const list = (title: string, entries: Item[], extra: (item: Item) => string = () => '') => {
     if (!entries.length) return [];
-    const shown = entries.slice(0, LIST_LIMIT).map((item) => `- ${item.fields.id} ${item.fields.title}${progress(item)}${extra(item)}`);
+    const shown = entries
+      .slice(0, LIST_LIMIT)
+      .map((item) => `- ${item.fields.id} ${item.fields.title}${progress(item)}${extra(item)}`);
     const more = entries.length > LIST_LIMIT ? [`- …and ${entries.length - LIST_LIMIT} more`] : [];
     return [`## ${title}`, ...shown, ...more, ''];
   };
@@ -80,17 +92,29 @@ export function briefing(ctx: Context, project: Project): string {
     ...list('Todo', inStatus('todo').sort(byPriority)),
   ];
   const backlog = inStatus('backlog').length;
-  const inbox = ctx.space.items.filter((e) => e.project === 'inbox' && !e.archived && !['done', 'cancelled'].includes(e.item.fields.status)).length;
-  if (backlog || inbox) lines.push(`Backlog: ${backlog} item(s). Inbox: ${inbox} open item(s).`, '');
+  const inbox = ctx.space.items.filter(
+    (e) =>
+      e.project === 'inbox' && !e.archived && !['done', 'cancelled'].includes(e.item.fields.status),
+  ).length;
+  if (backlog || inbox)
+    lines.push(`Backlog: ${backlog} item(s). Inbox: ${inbox} open item(s).`, '');
 
-  const note = ctx.space.journals.filter((n) => n.project === project.id).sort((a, b) => b.name.localeCompare(a.name))[0];
+  const note = ctx.space.journals
+    .filter((n) => n.project === project.id)
+    .sort((a, b) => b.name.localeCompare(a.name))[0];
   if (note) {
     const text = readFileSync(join(ctx.dir, note.file), 'utf8').trim();
     const last = text.slice(Math.max(0, text.lastIndexOf('## ')));
-    lines.push(`## Last journal note (${note.name.replace(/\.md$/, '')})`, last.length > JOURNAL_CHARS ? `${last.slice(0, JOURNAL_CHARS)}…` : last, '');
+    lines.push(
+      `## Last journal note (${note.name.replace(/\.md$/, '')})`,
+      last.length > JOURNAL_CHARS ? `${last.slice(0, JOURNAL_CHARS)}…` : last,
+      '',
+    );
   }
   const unpushed = unpushedCount(ctx.dir);
   if (unpushed) lines.push(`The data space has ${unpushed} commit(s) not pushed.`, '');
-  lines.push(`Update items with the anvil CLI (\`anvil item status ${project.prefix}-<n> doing\`, \`anvil step check …\`, \`anvil --help\`), not by editing the files: it validates and commits each change.`);
+  lines.push(
+    `Update items with the anvil CLI (\`anvil item status ${project.prefix}-<n> doing\`, \`anvil step check …\`, \`anvil --help\`), not by editing the files: it validates and commits each change.`,
+  );
   return `${lines.join('\n')}\n`;
 }

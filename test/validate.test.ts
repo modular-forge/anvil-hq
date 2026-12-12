@@ -29,7 +29,10 @@ describe('validateSpace', () => {
     };
     const dir = makeSpace(t, { 'projects.json': registry, 'projects/ghost/items/.keep': '' });
     const found = messages(dir);
-    assert.ok(found.includes('projects.json: projects[4].kind must be one of web, mobile, server, tooling'), found.join('\n'));
+    assert.ok(
+      found.includes('projects.json: projects[4].kind must be one of web, mobile, server, tooling'),
+      found.join('\n'),
+    );
     assert.ok(found.includes('projects.json: project id "alpha" is repeated'));
     assert.ok(found.includes('projects.json: project id "inbox" is reserved'));
     assert.ok(found.includes('projects.json: prefix "IN" of "gamma" is already used by "inbox"'));
@@ -37,16 +40,34 @@ describe('validateSpace', () => {
   });
 
   it('reports a focus order that names anything but a registered project, or one twice', (t) => {
-    const dir = makeSpace(t, { 'projects.json': { ...REGISTRY, focus: ['beta', 'ghost', 'inbox', 'beta'] } });
+    const dir = makeSpace(t, {
+      'projects.json': { ...REGISTRY, focus: ['beta', 'ghost', 'inbox', 'beta'] },
+    });
     const found = messages(dir);
-    assert.ok(found.includes('projects.json: focus lists an unknown project "ghost"'), found.join('\n'));
-    assert.ok(found.includes('projects.json: focus lists "inbox", a fixed area, not a registered project'));
-    assert.ok(found.some((message) => message.startsWith('projects.json: focus ') && message.includes('repeat')), found.join('\n'));
-    assert.deepEqual(messages(makeSpace(t, { 'projects.json': { ...REGISTRY, focus: ['beta', 'alpha'] } })), []);
+    assert.ok(
+      found.includes('projects.json: focus lists an unknown project "ghost"'),
+      found.join('\n'),
+    );
+    assert.ok(
+      found.includes('projects.json: focus lists "inbox", a fixed area, not a registered project'),
+    );
+    assert.ok(
+      found.some(
+        (message) => message.startsWith('projects.json: focus ') && message.includes('repeat'),
+      ),
+      found.join('\n'),
+    );
+    assert.deepEqual(
+      messages(makeSpace(t, { 'projects.json': { ...REGISTRY, focus: ['beta', 'alpha'] } })),
+      [],
+    );
   });
 
   it('reports an unreadable registry', (t) => {
-    assert.match(messages(makeSpace(t, { 'projects.json': '{ broken' })).join(), /projects.json: cannot read/);
+    assert.match(
+      messages(makeSpace(t, { 'projects.json': '{ broken' })).join(),
+      /projects.json: cannot read/,
+    );
   });
 
   it('reports malformed and misplaced item files', (t) => {
@@ -69,22 +90,42 @@ describe('validateSpace', () => {
   });
 
   it('reports header fields that break the schema', (t) => {
-    const dir = makeSpace(t, item('alpha', 'AL-1', { status: 'started', created: '2026-13-01', color: 'red', labels: ['Bad Label'] }));
+    const dir = makeSpace(
+      t,
+      item('alpha', 'AL-1', {
+        status: 'started',
+        created: '2026-13-01',
+        color: 'red',
+        labels: ['Bad Label'],
+      }),
+    );
     const found = messages(dir);
-    assert.ok(found.includes('projects/alpha/items/AL-1.md: status must be one of backlog, todo, doing, blocked, done, released, cancelled'));
+    assert.ok(
+      found.includes(
+        'projects/alpha/items/AL-1.md: status must be one of backlog, todo, doing, blocked, done, released, cancelled',
+      ),
+    );
     assert.ok(found.includes('projects/alpha/items/AL-1.md: created must be a date (YYYY-MM-DD)'));
     assert.ok(found.includes('projects/alpha/items/AL-1.md: color is not an allowed field'));
-    assert.ok(found.includes('projects/alpha/items/AL-1.md: labels[0] does not match ^[a-z0-9][a-z0-9-]*$'));
+    assert.ok(
+      found.includes('projects/alpha/items/AL-1.md: labels[0] does not match ^[a-z0-9][a-z0-9-]*$'),
+    );
   });
 
   it('reports repeated ids and aliases across items and the archive', (t) => {
     const dir = makeSpace(t, {
       ...item('alpha', 'AL-1'),
-      'projects/alpha/archive/2026/AL-1.md': itemText(fields('AL-1', { status: 'cancelled', reason: 'x' })),
+      'projects/alpha/archive/2026/AL-1.md': itemText(
+        fields('AL-1', { status: 'cancelled', reason: 'x' }),
+      ),
       ...item('beta', 'BE-1', { aliases: ['AL-1'] }),
     });
     const found = messages(dir);
-    assert.equal(found.filter((m) => /"AL-1" is also used by projects\/alpha\/items\/AL-1.md/.test(m)).length, 2, found.join('\n'));
+    assert.equal(
+      found.filter((m) => /"AL-1" is also used by projects\/alpha\/items\/AL-1.md/.test(m)).length,
+      2,
+      found.join('\n'),
+    );
   });
 
   it('applies the status rules', (t) => {
@@ -141,8 +182,12 @@ describe('validateSpace', () => {
 
   it('accepts items in the reserved inbox and general areas', (t) => {
     const dir = makeSpace(t, {
-      'projects/inbox/items/IN-1.md': itemText(fields('IN-1', { kind: 'idea', labels: ['problem'] })),
-      'projects/general/items/GN-1.md': itemText(fields('GN-1', { kind: 'decision', status: 'done' })),
+      'projects/inbox/items/IN-1.md': itemText(
+        fields('IN-1', { kind: 'idea', labels: ['problem'] }),
+      ),
+      'projects/general/items/GN-1.md': itemText(
+        fields('GN-1', { kind: 'decision', status: 'done' }),
+      ),
     });
     assert.deepEqual(messages(dir), []);
   });

@@ -1,7 +1,7 @@
 ---
 name: status
 description: Where this project stands in anvil, the user's project manager. What is in progress, blocked and next, and what has probably fallen behind. Use when the user asks for the status, the open tasks or what to do next in a repository that anvil tracks.
-argument-hint: "[project id]"
+argument-hint: '[project id]'
 allowed-tools: Bash(anvil briefing) Bash(anvil briefing *) Bash(anvil item list *) Bash(anvil item show *) Bash(anvil audit) Bash(anvil audit *)
 ---
 

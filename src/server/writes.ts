@@ -9,7 +9,19 @@
 import { AnvilError, ConflictError } from '../errors.ts';
 import { commitPaths } from '../git.ts';
 import { promoteIdea, releaseProject } from '../projects.ts';
-import { SETTABLE_FIELDS, addJournal, addStep, changeStep, createItem, moveItem, openSpace, setDescription, setFields, setStatus, type StepAction } from '../store.ts';
+import {
+  SETTABLE_FIELDS,
+  addJournal,
+  addStep,
+  changeStep,
+  createItem,
+  moveItem,
+  openSpace,
+  setDescription,
+  setFields,
+  setStatus,
+  type StepAction,
+} from '../store.ts';
 import type { Change, CommitResult, Context, ItemEntry } from '../types.ts';
 import { validateSpace } from '../validate.ts';
 import { badRequest, decode, detail, etagOf, notFound, type ApiResponse } from './api.ts';
@@ -52,68 +64,148 @@ interface Route {
 
 const ROUTES: Route[] = [
   {
-    method: 'POST', pattern: /^\/api\/items$/, created: true,
+    method: 'POST',
+    pattern: /^\/api\/items$/,
+    created: true,
     keys: ['project', 'kind', 'title', 'status', 'parent', 'priority', 'labels', 'body', 'steps'],
-    run: ({ ctx, body, now }) => createItem(ctx, {
-      project: required(body, 'project'), kind: required(body, 'kind'), title: required(body, 'title'),
-      status: text(body, 'status'), parent: text(body, 'parent'), priority: text(body, 'priority'),
-      labels: list(body, 'labels'), body: text(body, 'body'), steps: list(body, 'steps'),
-    }, now),
+    run: ({ ctx, body, now }) =>
+      createItem(
+        ctx,
+        {
+          project: required(body, 'project'),
+          kind: required(body, 'kind'),
+          title: required(body, 'title'),
+          status: text(body, 'status'),
+          parent: text(body, 'parent'),
+          priority: text(body, 'priority'),
+          labels: list(body, 'labels'),
+          body: text(body, 'body'),
+          steps: list(body, 'steps'),
+        },
+        now,
+      ),
   },
   {
-    method: 'PATCH', pattern: /^\/api\/items\/([^/]+)$/, target: 'item', keys: SETTABLE_FIELDS,
+    method: 'PATCH',
+    pattern: /^\/api\/items\/([^/]+)$/,
+    target: 'item',
+    keys: SETTABLE_FIELDS,
     run: ({ ctx, params, body }) => setFields(ctx, param(params, 0), fieldChanges(body)),
   },
   {
-    method: 'POST', pattern: /^\/api\/items\/([^/]+)\/status$/, target: 'item', keys: ['status', 'reason', 'evidence', 'release'],
+    method: 'POST',
+    pattern: /^\/api\/items\/([^/]+)\/status$/,
+    target: 'item',
+    keys: ['status', 'reason', 'evidence', 'release'],
     run: ({ ctx, params, body, now }) => {
       const status = required(body, 'status');
-      const evidence = text(body, 'evidence')?.trim() || (status === 'done' ? BOARD_EVIDENCE : undefined);
-      return setStatus(ctx, param(params, 0), status, { reason: text(body, 'reason')?.trim(), evidence, release: text(body, 'release') }, now);
+      const evidence =
+        text(body, 'evidence')?.trim() || (status === 'done' ? BOARD_EVIDENCE : undefined);
+      return setStatus(
+        ctx,
+        param(params, 0),
+        status,
+        { reason: text(body, 'reason')?.trim(), evidence, release: text(body, 'release') },
+        now,
+      );
     },
   },
   {
-    method: 'POST', pattern: /^\/api\/items\/([^/]+)\/description$/, target: 'item', keys: ['text'],
+    method: 'POST',
+    pattern: /^\/api\/items\/([^/]+)\/description$/,
+    target: 'item',
+    keys: ['text'],
     run: ({ ctx, params, body }) => setDescription(ctx, param(params, 0), text(body, 'text') ?? ''),
   },
   {
-    method: 'POST', pattern: /^\/api\/items\/([^/]+)\/move$/, target: 'item', keys: ['project'],
+    method: 'POST',
+    pattern: /^\/api\/items\/([^/]+)\/move$/,
+    target: 'item',
+    keys: ['project'],
     run: ({ ctx, params, body }) => moveItem(ctx, param(params, 0), required(body, 'project')),
   },
   {
-    method: 'POST', pattern: /^\/api\/items\/([^/]+)\/promote$/, target: 'item', keys: ['id', 'prefix', 'name', 'kind', 'release'],
-    run: ({ dir, params, body, now }) => promoteIdea(dir, param(params, 0), {
-      id: required(body, 'id'), prefix: required(body, 'prefix'), name: text(body, 'name'), kind: required(body, 'kind'), release: required(body, 'release'),
-    }, now),
+    method: 'POST',
+    pattern: /^\/api\/items\/([^/]+)\/promote$/,
+    target: 'item',
+    keys: ['id', 'prefix', 'name', 'kind', 'release'],
+    run: ({ dir, params, body, now }) =>
+      promoteIdea(
+        dir,
+        param(params, 0),
+        {
+          id: required(body, 'id'),
+          prefix: required(body, 'prefix'),
+          name: text(body, 'name'),
+          kind: required(body, 'kind'),
+          release: required(body, 'release'),
+        },
+        now,
+      ),
   },
   {
-    method: 'POST', pattern: /^\/api\/items\/([^/]+)\/steps$/, target: 'item', keys: ['text'],
+    method: 'POST',
+    pattern: /^\/api\/items\/([^/]+)\/steps$/,
+    target: 'item',
+    keys: ['text'],
     run: ({ ctx, params, body }) => addStep(ctx, param(params, 0), required(body, 'text')),
   },
   {
-    method: 'POST', pattern: /^\/api\/items\/([^/]+)\/steps\/([^/]+)$/, target: 'item', keys: ['action', 'reason'],
+    method: 'POST',
+    pattern: /^\/api\/items\/([^/]+)\/steps\/([^/]+)$/,
+    target: 'item',
+    keys: ['action', 'reason'],
     run: ({ ctx, params, body }) => {
       const n = param(params, 1);
       if (!/^[1-9][0-9]*$/.test(n)) throw new BadRequest(`"${n}" is not a step number`);
       const action = required(body, 'action');
-      if (action !== 'check' && action !== 'uncheck' && action !== 'skip') throw new BadRequest('action must be check, uncheck or skip');
-      return changeStep(ctx, param(params, 0), Number(n), action satisfies StepAction, text(body, 'reason')?.trim());
+      if (action !== 'check' && action !== 'uncheck' && action !== 'skip')
+        throw new BadRequest('action must be check, uncheck or skip');
+      return changeStep(
+        ctx,
+        param(params, 0),
+        Number(n),
+        action satisfies StepAction,
+        text(body, 'reason')?.trim(),
+      );
     },
   },
   {
-    method: 'POST', pattern: /^\/api\/projects\/([^/]+)\/journal$/, target: 'project', keys: ['text'],
-    run: ({ ctx, params, body, now }) => addJournal(ctx, param(params, 0), required(body, 'text'), now),
+    method: 'POST',
+    pattern: /^\/api\/projects\/([^/]+)\/journal$/,
+    target: 'project',
+    keys: ['text'],
+    run: ({ ctx, params, body, now }) =>
+      addJournal(ctx, param(params, 0), required(body, 'text'), now),
   },
   {
-    method: 'POST', pattern: /^\/api\/projects\/([^/]+)\/release$/, target: 'project', keys: ['version', 'exclude', 'dryRun'],
-    run: ({ ctx, params, body, now }) => releaseProject(ctx, param(params, 0), required(body, 'version'), {
-      exclude: list(body, 'exclude'), dryRun: flag(body, 'dryRun'),
-    }, now),
+    method: 'POST',
+    pattern: /^\/api\/projects\/([^/]+)\/release$/,
+    target: 'project',
+    keys: ['version', 'exclude', 'dryRun'],
+    run: ({ ctx, params, body, now }) =>
+      releaseProject(
+        ctx,
+        param(params, 0),
+        required(body, 'version'),
+        {
+          exclude: list(body, 'exclude'),
+          dryRun: flag(body, 'dryRun'),
+        },
+        now,
+      ),
   },
 ];
 
 /** Routes a write request. Returns null when no route matches the method and path. */
-export function writeRoute({ dir, method, pathname, body, ifMatch, now }: WriteRequest): ApiResponse | null {
+export function writeRoute({
+  dir,
+  method,
+  pathname,
+  body,
+  ifMatch,
+  now,
+}: WriteRequest): ApiResponse | null {
   let route: Route | undefined;
   let params: string[] = [];
   for (const candidate of ROUTES) {
@@ -125,7 +217,8 @@ export function writeRoute({ dir, method, pathname, body, ifMatch, now }: WriteR
     }
   }
   if (!route) {
-    if (ROUTES.some((candidate) => candidate.pattern.test(pathname))) return { status: 405, body: { error: `${method} is not supported here` } };
+    if (ROUTES.some((candidate) => candidate.pattern.test(pathname)))
+      return { status: 405, body: { error: `${method} is not supported here` } };
     return null;
   }
 
@@ -134,13 +227,19 @@ export function writeRoute({ dir, method, pathname, body, ifMatch, now }: WriteR
 
   const { errors } = validateSpace(dir);
   if (errors.length) {
-    return { status: 423, body: { error: `the data space has ${errors.length} problem(s), so the board is read-only until \`anvil validate\` passes` } };
+    return {
+      status: 423,
+      body: {
+        error: `the data space has ${errors.length} problem(s), so the board is read-only until \`anvil validate\` passes`,
+      },
+    };
   }
 
   const ctx = openSpace(dir);
   const id = params[0] ?? '';
   let entry: ItemEntry | undefined;
-  if (route.target === 'project' && !ctx.projects.has(id)) return notFound(`unknown project "${id}"`);
+  if (route.target === 'project' && !ctx.projects.has(id))
+    return notFound(`unknown project "${id}"`);
   if (route.target === 'item') {
     entry = ctx.byId.get(id);
     if (!entry) return notFound(`item ${id} not found`);
@@ -157,7 +256,15 @@ export function writeRoute({ dir, method, pathname, body, ifMatch, now }: WriteR
       // Changed between this request's read and its write.
       const fresh = openSpace(dir);
       const current = entry && fresh.byId.get(entry.item.fields.id);
-      return current ? conflict(fresh, current) : { status: 409, body: { error: 'a file changed on disk while saving; nothing was written', current: null } };
+      return current
+        ? conflict(fresh, current)
+        : {
+            status: 409,
+            body: {
+              error: 'a file changed on disk while saving; nothing was written',
+              current: null,
+            },
+          };
     }
     if (error instanceof AnvilError) return { status: 422, body: { error: error.message } };
     throw error;
@@ -177,7 +284,10 @@ function conflict(ctx: Context, entry: ItemEntry): ApiResponse {
   return {
     status: 409,
     etag: etagOf(entry.mtimeMs),
-    body: { error: `${entry.item.fields.id} changed on disk since the board loaded it; nothing was written`, current: detail(ctx, entry) },
+    body: {
+      error: `${entry.item.fields.id} changed on disk since the board loaded it; nothing was written`,
+      current: detail(ctx, entry),
+    },
   };
 }
 
@@ -193,15 +303,18 @@ function safeCommit(dir: string, result: Result): CommitResult {
 
 /** PATCH body → setFields changes: lists as arrays, null or "" removes a field. */
 function fieldChanges(body: Body): Record<string, string> {
-  return Object.fromEntries(Object.entries(body).map(([key, value]) => {
-    if (value === null) return [key, ''];
-    if (typeof value === 'string') return [key, value];
-    if (Array.isArray(value) && value.every((v) => typeof v === 'string')) {
-      if (value.some((v) => v.includes(','))) throw new BadRequest(`${key}: values cannot contain commas`);
-      return [key, value.join(',')];
-    }
-    throw new BadRequest(`${key} must be a string, a list of strings or null`);
-  }));
+  return Object.fromEntries(
+    Object.entries(body).map(([key, value]) => {
+      if (value === null) return [key, ''];
+      if (typeof value === 'string') return [key, value];
+      if (Array.isArray(value) && value.every((v) => typeof v === 'string')) {
+        if (value.some((v) => v.includes(',')))
+          throw new BadRequest(`${key}: values cannot contain commas`);
+        return [key, value.join(',')];
+      }
+      throw new BadRequest(`${key} must be a string, a list of strings or null`);
+    }),
+  );
 }
 
 function text(body: Body, key: string): string | undefined {
@@ -220,7 +333,8 @@ function required(body: Body, key: string): string {
 function list(body: Body, key: string): string[] {
   const value = body[key];
   if (value === undefined || value === null) return [];
-  if (!Array.isArray(value) || !value.every((v) => typeof v === 'string')) throw new BadRequest(`${key} must be a list of strings`);
+  if (!Array.isArray(value) || !value.every((v) => typeof v === 'string'))
+    throw new BadRequest(`${key} must be a list of strings`);
   return value;
 }
 

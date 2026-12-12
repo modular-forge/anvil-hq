@@ -12,16 +12,16 @@ to `localhost` (Chrome's Local Network Access, Firefox's local network permissio
 of them do, and a permission granted once stays granted. So `anvil serve` treats every request as
 suspect until it proves it comes from the board:
 
-| Threat | Protection |
-| --- | --- |
-| Another site posting to the board (CSRF) | `Origin` and `Sec-Fetch-Site` must name the board itself, `same-site` included; bodies must be JSON, which a plain form cannot send; no CORS headers |
-| DNS rebinding (a foreign domain resolving to 127.0.0.1) | the `Host` header must be `127.0.0.1:<port>` or `localhost:<port>` |
-| Requests without the board | every API call carries a 256-bit token in the `X-Anvil-Token` header, new on each start, compared in constant time |
-| The token leaking | it arrives in the URL fragment (`#token=…`), which browsers never send to a server or put in a Referer; the board moves it to `sessionStorage` and removes it from the address bar |
+| Threat                                                            | Protection                                                                                                                                                                              |
+| ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Another site posting to the board (CSRF)                          | `Origin` and `Sec-Fetch-Site` must name the board itself, `same-site` included; bodies must be JSON, which a plain form cannot send; no CORS headers                                    |
+| DNS rebinding (a foreign domain resolving to 127.0.0.1)           | the `Host` header must be `127.0.0.1:<port>` or `localhost:<port>`                                                                                                                      |
+| Requests without the board                                        | every API call carries a 256-bit token in the `X-Anvil-Token` header, new on each start, compared in constant time                                                                      |
+| The token leaking                                                 | it arrives in the URL fragment (`#token=…`), which browsers never send to a server or put in a Referer; the board moves it to `sessionStorage` and removes it from the address bar      |
 | Script injection from item text (copied from issues or web pages) | the board shows every text as text, never as HTML; links only become anchors when they are `http(s)`; a strict Content-Security-Policy allows nothing from other origins and no framing |
-| Paths outside the data space | ids are validated, static files are confined to `ui-dist/`, writes never leave the data space |
-| Overwriting changes made elsewhere (by you, an editor or Claude) | every write sends the version it saw (`If-Match`); if the file changed, nothing is written and the board shows the difference |
-| Writing data that breaks the format | each write runs the same validation as the CLI; while the data space does not validate, the board is read-only |
+| Paths outside the data space                                      | ids are validated, static files are confined to `ui-dist/`, writes never leave the data space                                                                                           |
+| Overwriting changes made elsewhere (by you, an editor or Claude)  | every write sends the version it saw (`If-Match`); if the file changed, nothing is written and the board shows the difference                                                           |
+| Writing data that breaks the format                               | each write runs the same validation as the CLI; while the data space does not validate, the board is read-only                                                                          |
 
 Details are in [docs/architecture.md](docs/architecture.md#the-local-server).
 

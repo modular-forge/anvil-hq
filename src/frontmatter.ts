@@ -107,7 +107,10 @@ interface QuoteOptions {
 }
 
 /** Whether a plain YAML scalar would be read as something other than this exact string. */
-export function needsQuotes(value: string, { allowDate = false, inList = false }: QuoteOptions = {}): boolean {
+export function needsQuotes(
+  value: string,
+  { allowDate = false, inList = false }: QuoteOptions = {},
+): boolean {
   if (value === '' || value !== value.trim()) return true;
   if (/^[-?:,[\]{}#&*!|>'"%@`]/.test(value)) return true;
   if (/: |:$| #|\t/.test(value)) return true;
@@ -122,7 +125,8 @@ export function needsQuotes(value: string, { allowDate = false, inList = false }
 }
 
 function formatScalar(value: unknown, options: QuoteOptions): string {
-  if (typeof value !== 'string') throw new FormatError(`values must be strings, found ${typeof value}`);
+  if (typeof value !== 'string')
+    throw new FormatError(`values must be strings, found ${typeof value}`);
   if (/[\n\r]/.test(value)) throw new FormatError('values must fit on one line');
   return needsQuotes(value, options) ? JSON.stringify(value) : value;
 }
@@ -134,8 +138,14 @@ export interface SerializeOptions {
 }
 
 /** Serializes fields into header lines. */
-export function serializeHeader(fields: Record<string, unknown>, { order = [], dateKeys = new Set() }: SerializeOptions = {}): string[] {
-  const keys = [...order.filter((k) => Object.hasOwn(fields, k)), ...Object.keys(fields).filter((k) => !order.includes(k))];
+export function serializeHeader(
+  fields: Record<string, unknown>,
+  { order = [], dateKeys = new Set() }: SerializeOptions = {},
+): string[] {
+  const keys = [
+    ...order.filter((k) => Object.hasOwn(fields, k)),
+    ...Object.keys(fields).filter((k) => !order.includes(k)),
+  ];
   return keys
     .filter((key) => fields[key] !== undefined)
     .map((key) => {
@@ -149,7 +159,11 @@ export function serializeHeader(fields: Record<string, unknown>, { order = [], d
 }
 
 /** Builds a whole document: header between --- lines, then the body, ending with a newline. */
-export function serializeDocument(fields: Record<string, unknown>, body: string, options?: SerializeOptions): string {
+export function serializeDocument(
+  fields: Record<string, unknown>,
+  body: string,
+  options?: SerializeOptions,
+): string {
   const text = ['---', ...serializeHeader(fields, options), '---', body].join('\n');
   return text.endsWith('\n') ? text : `${text}\n`;
 }

@@ -19,14 +19,23 @@ export class Pusher {
   }
 
   async push(body: Body, now: () => Date): Promise<ApiResponse> {
-    if (Object.keys(body).length) return { status: 400, body: { error: `unexpected field(s): ${Object.keys(body).join(', ')}` } };
-    if (!isRepository(this.dir)) return { status: 422, body: { error: 'the data space is not a git repository' } };
+    if (Object.keys(body).length)
+      return {
+        status: 400,
+        body: { error: `unexpected field(s): ${Object.keys(body).join(', ')}` },
+      };
+    if (!isRepository(this.dir))
+      return { status: 422, body: { error: 'the data space is not a git repository' } };
     if (this.#running) return { status: 409, body: { error: 'a push is already running' } };
     this.#running = true;
     try {
       const result = await pushToUpstream(this.dir, this.timeout);
       const git = gitStatus(this.dir, now()).body;
-      if (!result.pushed) return { status: STATUS[result.failure], body: { error: result.message, failure: result.failure, git } };
+      if (!result.pushed)
+        return {
+          status: STATUS[result.failure],
+          body: { error: result.message, failure: result.failure, git },
+        };
       return { status: 200, body: { pushed: result.commits, git } };
     } finally {
       this.#running = false;

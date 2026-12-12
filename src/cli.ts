@@ -16,11 +16,35 @@ import { serializeItem } from './item.ts';
 import { archiveItems, search, type ArchiveResult } from './maintenance.ts';
 import { migrate } from './migrate.ts';
 import { DEFAULT_PORT, startServer } from './server/server.ts';
-import { PROJECT_SETTABLE, createProject, linkProject, promoteIdea, releaseProject, scaffoldProject, setFocus, setProject, type ProjectChanges, type ReleaseResult } from './projects.ts';
+import {
+  PROJECT_SETTABLE,
+  createProject,
+  linkProject,
+  promoteIdea,
+  releaseProject,
+  scaffoldProject,
+  setFocus,
+  setProject,
+  type ProjectChanges,
+  type ReleaseResult,
+} from './projects.ts';
 import { OPEN_STATUSES } from './rules.ts';
 import {
-  CREATE_STATUSES, SETTABLE_FIELDS, addJournal, addStep, changeStep, createItem, getItem, getProject, listJournal,
-  moveItem, openSpace, setDescription, setFields, setStatus, splitList,
+  CREATE_STATUSES,
+  SETTABLE_FIELDS,
+  addJournal,
+  addStep,
+  changeStep,
+  createItem,
+  getItem,
+  getProject,
+  listJournal,
+  moveItem,
+  openSpace,
+  setDescription,
+  setFields,
+  setStatus,
+  splitList,
 } from './store.ts';
 import type { Change, Context } from './types.ts';
 import { childrenOf, validateSpace } from './validate.ts';
@@ -92,16 +116,25 @@ const GLOBAL_OPTIONS = {
 
 const STATUS_ORDER = ['doing', 'blocked', 'todo', 'backlog', 'done', 'released', 'cancelled'];
 const PROJECT_OPTIONS = {
-  prefix: { type: 'string' }, name: { type: 'string' }, kind: { type: 'string' }, release: { type: 'string' },
+  prefix: { type: 'string' },
+  name: { type: 'string' },
+  kind: { type: 'string' },
+  release: { type: 'string' },
 } satisfies ParseArgsOptionsConfig;
 
 const COMMANDS: Record<string, Command> = {
   init: {
     kind: 'standalone',
     usage: 'init [<path>] [--demo] [--default] [--git-email <email>] [--git-name <name>]',
-    summary: 'Create a data space (default: the current folder) and make it the default on this machine',
+    summary:
+      'Create a data space (default: the current folder) and make it the default on this machine',
     args: ['path?'],
-    options: { demo: { type: 'boolean', default: false }, default: { type: 'boolean', default: false }, 'git-email': { type: 'string' }, 'git-name': { type: 'string' } },
+    options: {
+      demo: { type: 'boolean', default: false },
+      default: { type: 'boolean', default: false },
+      'git-email': { type: 'string' },
+      'git-name': { type: 'string' },
+    },
     run: runInit,
   },
   validate: {
@@ -119,7 +152,8 @@ const COMMANDS: Record<string, Command> = {
   audit: {
     kind: 'read',
     usage: 'audit [--project <id>]',
-    summary: 'Point out items that have probably fallen behind: a feature whose tasks are all closed, long stays in doing…',
+    summary:
+      'Point out items that have probably fallen behind: a feature whose tasks are all closed, long stays in doing…',
     options: { project: { type: 'string' } },
     run: runAudit,
   },
@@ -149,106 +183,189 @@ const COMMANDS: Record<string, Command> = {
     summary: 'Move items that have been in their final status for archiveAfterDays to the archive',
     options: { 'dry-run': { type: 'boolean', default: false } },
     run: ({ ctx, values, now }) => archiveItems(ctx, now, { dryRun: bool(values, 'dry-run') }),
-    print: (r) => (r.archived.length
-      ? r.archived.map((a) => `${a.id}: ${a.from} → ${a.to}`).join('\n')
-      : `Nothing has been in its final status for ${r.days} days.`),
+    print: (r) =>
+      r.archived.length
+        ? r.archived.map((a) => `${a.id}: ${a.from} → ${a.to}`).join('\n')
+        : `Nothing has been in its final status for ${r.days} days.`,
   }),
   migrate: write({
     usage: 'migrate',
     summary: 'Upgrade the data space to the current format version',
     run: ({ ctx }) => migrate(ctx),
-    print: (r) => (r.from === r.to ? `Already at format version ${r.to}.` : `Migrated from format version ${r.from} to ${r.to}.`),
+    print: (r) =>
+      r.from === r.to
+        ? `Already at format version ${r.to}.`
+        : `Migrated from format version ${r.from} to ${r.to}.`,
   }),
   'project create': write({
-    usage: 'project create <id> --prefix <XX> --kind <kind> --release <versioned|none> [--name] [--summary] [--state] [--repo owner/name]… [--notion <url>] [--scaffold]',
+    usage:
+      'project create <id> --prefix <XX> --kind <kind> --release <versioned|none> [--name] [--summary] [--state] [--repo owner/name]… [--notion <url>] [--scaffold]',
     summary: 'Add a project to projects.json, optionally with its starting items',
     args: ['id'],
     options: {
-      ...PROJECT_OPTIONS, summary: { type: 'string' }, state: { type: 'string' }, repo: { type: 'string', multiple: true },
-      notion: { type: 'string' }, scaffold: { type: 'boolean', default: false },
+      ...PROJECT_OPTIONS,
+      summary: { type: 'string' },
+      state: { type: 'string' },
+      repo: { type: 'string', multiple: true },
+      notion: { type: 'string' },
+      scaffold: { type: 'boolean', default: false },
     },
     run: ({ ctx, values, args, now }) => {
       const id = arg(args, 'id');
       const created = createProject(ctx, {
-        id, prefix: str(values, 'prefix'), name: str(values, 'name'), summary: str(values, 'summary'), state: str(values, 'state'),
-        kind: str(values, 'kind'), release: str(values, 'release'), repos: list(values, 'repo'), notion: str(values, 'notion'),
+        id,
+        prefix: str(values, 'prefix'),
+        name: str(values, 'name'),
+        summary: str(values, 'summary'),
+        state: str(values, 'state'),
+        kind: str(values, 'kind'),
+        release: str(values, 'release'),
+        repos: list(values, 'repo'),
+        notion: str(values, 'notion'),
       });
       if (!bool(values, 'scaffold')) return { ...created, created: null };
       const scaffold = scaffoldProject(openSpace(ctx.dir), id, now);
-      return { ...created, created: scaffold.created, paths: [...created.paths, ...scaffold.paths] };
+      return {
+        ...created,
+        created: scaffold.created,
+        paths: [...created.paths, ...scaffold.paths],
+      };
     },
-    print: (r) => `Created project ${r.id}${r.created ? ` with ${r.created.length} starting item(s)` : ''}`,
+    print: (r) =>
+      `Created project ${r.id}${r.created ? ` with ${r.created.length} starting item(s)` : ''}`,
   }),
   'project scaffold': write({
     usage: 'project scaffold <id>',
     summary: "Create the starting items of the project's kind; skips titles it already has",
     args: ['id'],
     run: ({ ctx, args, now }) => scaffoldProject(ctx, arg(args, 'id'), now),
-    print: (r) => `Created ${r.created.length ? r.created.join(', ') : 'nothing'} from the ${r.template ?? 'missing'} template${r.skipped.length ? `; skipped ${r.skipped.length} existing title(s)` : ''}`,
+    print: (r) =>
+      `Created ${r.created.length ? r.created.join(', ') : 'nothing'} from the ${r.template ?? 'missing'} template${r.skipped.length ? `; skipped ${r.skipped.length} existing title(s)` : ''}`,
   }),
   'project promote': write({
-    usage: 'project promote <idea-id> --id <id> --prefix <XX> --kind <kind> --release <versioned|none> [--name]',
+    usage:
+      'project promote <idea-id> --id <id> --prefix <XX> --kind <kind> --release <versioned|none> [--name]',
     summary: 'Turn an idea into a new project in state idea, with the idea as its first item',
     args: ['idea'],
     options: { ...PROJECT_OPTIONS, id: { type: 'string' } },
-    run: ({ ctx, values, args, now }) => promoteIdea(ctx.dir, arg(args, 'idea'), {
-      id: str(values, 'id'), prefix: str(values, 'prefix'), name: str(values, 'name'), kind: str(values, 'kind'), release: str(values, 'release'),
-    }, now),
-    print: (r) => `Created project ${r.id}; the idea is now ${r.item}${r.created.length ? `, plus ${r.created.length} starting item(s)` : ''}`,
+    run: ({ ctx, values, args, now }) =>
+      promoteIdea(
+        ctx.dir,
+        arg(args, 'idea'),
+        {
+          id: str(values, 'id'),
+          prefix: str(values, 'prefix'),
+          name: str(values, 'name'),
+          kind: str(values, 'kind'),
+          release: str(values, 'release'),
+        },
+        now,
+      ),
+    print: (r) =>
+      `Created project ${r.id}; the idea is now ${r.item}${r.created.length ? `, plus ${r.created.length} starting item(s)` : ''}`,
   }),
   'project release': write<ReleaseResult & { out: string | undefined }>({
-    usage: 'project release <id> <version> [--ref <tag|branch|commit>] [--exclude <item>]… [--out <file>] [--dry-run]',
-    summary: 'Mark the done items as released in a version and print the release notes; with --ref, inside the project\'s repository, only those whose PR or commit is in that ref',
+    usage:
+      'project release <id> <version> [--ref <tag|branch|commit>] [--exclude <item>]… [--out <file>] [--dry-run]',
+    summary:
+      "Mark the done items as released in a version and print the release notes; with --ref, inside the project's repository, only those whose PR or commit is in that ref",
     args: ['id', 'version'],
-    options: { ref: { type: 'string' }, exclude: { type: 'string', multiple: true }, out: { type: 'string' }, 'dry-run': { type: 'boolean', default: false } },
+    options: {
+      ref: { type: 'string' },
+      exclude: { type: 'string', multiple: true },
+      out: { type: 'string' },
+      'dry-run': { type: 'boolean', default: false },
+    },
     run: runRelease,
-    print: (r) => `${releaseChecks(r)}${r.dryRun ? 'Would release' : 'Released'} ${r.released.join(', ')} in ${r.version}${r.out ? `; notes written to ${r.out}` : `\n\n${r.notes}`}`,
+    print: (r) =>
+      `${releaseChecks(r)}${r.dryRun ? 'Would release' : 'Released'} ${r.released.join(', ')} in ${r.version}${r.out ? `; notes written to ${r.out}` : `\n\n${r.notes}`}`,
   }),
   'project set': write({
     usage: `project set <id> ${PROJECT_SETTABLE.map((f) => `[--${f} <value>]`).join(' ')}`,
-    summary: 'Change a project: its state (idea, planning, design, active, paused, done, cancelled), name, summary, kind or Notion link',
+    summary:
+      'Change a project: its state (idea, planning, design, active, paused, done, cancelled), name, summary, kind or Notion link',
     args: ['id'],
-    options: Object.fromEntries(PROJECT_SETTABLE.map((field) => [field, { type: 'string' }])) as ParseArgsOptionsConfig,
-    run: ({ ctx, values, args }) => setProject(ctx, arg(args, 'id'), Object.fromEntries(PROJECT_SETTABLE.map((field) => [field, str(values, field)])) as ProjectChanges),
+    options: Object.fromEntries(
+      PROJECT_SETTABLE.map((field) => [field, { type: 'string' }]),
+    ) as ParseArgsOptionsConfig,
+    run: ({ ctx, values, args }) =>
+      setProject(
+        ctx,
+        arg(args, 'id'),
+        Object.fromEntries(
+          PROJECT_SETTABLE.map((field) => [field, str(values, field)]),
+        ) as ProjectChanges,
+      ),
   }),
   'project focus': write<Change & { focus: string[] }>({
     usage: 'project focus (<id>… | --clear)',
-    summary: 'Set the order of focus across projects, first to last; the briefing of every project shows it. --clear removes it',
+    summary:
+      'Set the order of focus across projects, first to last; the briefing of every project shows it. --clear removes it',
     args: ['ids…'],
     options: { clear: { type: 'boolean', default: false } },
     run: ({ ctx, values, args }) => {
       const ids = splitList(args.ids ?? '');
-      if (bool(values, 'clear') === ids.length > 0) throw new UsageError('project focus needs either the project ids, first to last, or --clear');
+      if (bool(values, 'clear') === ids.length > 0)
+        throw new UsageError(
+          'project focus needs either the project ids, first to last, or --clear',
+        );
       return setFocus(ctx, ids);
     },
-    print: (r) => (r.focus.length ? `Order of focus: ${r.focus.map((id, i) => `${i + 1}. ${id}`).join(', ')}` : 'Order of focus cleared'),
+    print: (r) =>
+      r.focus.length
+        ? `Order of focus: ${r.focus.map((id, i) => `${i + 1}. ${id}`).join(', ')}`
+        : 'Order of focus cleared',
   }),
   'project link': write({
-    usage: 'project link [--id <id>] [--prefix <XX> --kind <kind> --release <versioned|none>] [--name] [--state]',
+    usage:
+      'project link [--id <id>] [--prefix <XX> --kind <kind> --release <versioned|none>] [--name] [--state]',
     summary: 'Register the project of the current git repository, or add the repository to it',
     options: { ...PROJECT_OPTIONS, id: { type: 'string' }, state: { type: 'string' } },
-    run: ({ ctx, values, io }) => linkProject(ctx, io.cwd, {
-      id: str(values, 'id'), prefix: str(values, 'prefix'), name: str(values, 'name'), kind: str(values, 'kind'),
-      release: str(values, 'release'), state: str(values, 'state'),
-    }),
+    run: ({ ctx, values, io }) =>
+      linkProject(ctx, io.cwd, {
+        id: str(values, 'id'),
+        prefix: str(values, 'prefix'),
+        name: str(values, 'name'),
+        kind: str(values, 'kind'),
+        release: str(values, 'release'),
+        state: str(values, 'state'),
+      }),
   }),
   'item create': write({
-    usage: 'item create <project> --kind <kind> --title "…" [--status] [--parent] [--priority] [--labels a,b] [--body "…"] [--step "…"]…',
+    usage:
+      'item create <project> --kind <kind> --title "…" [--status] [--parent] [--priority] [--labels a,b] [--body "…"] [--step "…"]…',
     summary: 'Create an item; prints its id',
     args: ['project'],
     options: {
-      kind: { type: 'string' }, title: { type: 'string' }, status: { type: 'string' }, parent: { type: 'string' },
-      priority: { type: 'string' }, labels: { type: 'string' }, body: { type: 'string' }, step: { type: 'string', multiple: true },
+      kind: { type: 'string' },
+      title: { type: 'string' },
+      status: { type: 'string' },
+      parent: { type: 'string' },
+      priority: { type: 'string' },
+      labels: { type: 'string' },
+      body: { type: 'string' },
+      step: { type: 'string', multiple: true },
     },
     run: ({ ctx, values, args, now }) => {
       const kind = str(values, 'kind');
       const title = str(values, 'title');
       if (!kind) throw new UsageError('item create needs --kind');
       if (!title) throw new UsageError('item create needs --title');
-      return createItem(ctx, {
-        project: arg(args, 'project'), kind, title, status: str(values, 'status'), parent: str(values, 'parent'),
-        priority: str(values, 'priority'), labels: str(values, 'labels'), body: str(values, 'body'), steps: list(values, 'step'),
-      }, now);
+      return createItem(
+        ctx,
+        {
+          project: arg(args, 'project'),
+          kind,
+          title,
+          status: str(values, 'status'),
+          parent: str(values, 'parent'),
+          priority: str(values, 'priority'),
+          labels: str(values, 'labels'),
+          body: str(values, 'body'),
+          steps: list(values, 'step'),
+        },
+        now,
+      );
     },
     print: (r) => `Created ${r.id} (${r.file})`,
   }),
@@ -261,11 +378,15 @@ const COMMANDS: Record<string, Command> = {
   },
   'item list': {
     kind: 'read',
-    usage: 'item list [--project <id>] [--status <status>]… [--kind <kind>] [--label <label>] [--all]',
+    usage:
+      'item list [--project <id>] [--status <status>]… [--kind <kind>] [--label <label>] [--all]',
     summary: 'List items; cancelled and archived ones only with --all',
     options: {
-      project: { type: 'string' }, status: { type: 'string', multiple: true }, kind: { type: 'string' },
-      label: { type: 'string' }, all: { type: 'boolean', default: false },
+      project: { type: 'string' },
+      status: { type: 'string', multiple: true },
+      kind: { type: 'string' },
+      label: { type: 'string' },
+      all: { type: 'boolean', default: false },
     },
     run: runList,
   },
@@ -273,25 +394,52 @@ const COMMANDS: Record<string, Command> = {
     usage: 'item status <id> <status> [--reason "…"] [--evidence "…"] [--release <version>]',
     summary: 'Change the status, applying the closing rules',
     args: ['id', 'status'],
-    options: { reason: { type: 'string' }, evidence: { type: 'string' }, release: { type: 'string' } },
-    run: ({ ctx, values, args, now }) => setStatus(ctx, arg(args, 'id'), arg(args, 'status'), {
-      reason: str(values, 'reason'), evidence: str(values, 'evidence'), release: str(values, 'release'),
-    }, now),
+    options: {
+      reason: { type: 'string' },
+      evidence: { type: 'string' },
+      release: { type: 'string' },
+    },
+    run: ({ ctx, values, args, now }) =>
+      setStatus(
+        ctx,
+        arg(args, 'id'),
+        arg(args, 'status'),
+        {
+          reason: str(values, 'reason'),
+          evidence: str(values, 'evidence'),
+          release: str(values, 'release'),
+        },
+        now,
+      ),
   }),
   'item set': write({
     usage: `item set <id> ${SETTABLE_FIELDS.map((f) => `[--${f} <value>]`).join(' ')}`,
-    summary: 'Change fields; an empty value removes the field, lists are separated by commas or spaces',
+    summary:
+      'Change fields; an empty value removes the field, lists are separated by commas or spaces',
     args: ['id'],
-    options: Object.fromEntries(SETTABLE_FIELDS.map((field) => [field, { type: 'string' }])) as ParseArgsOptionsConfig,
-    run: ({ ctx, values, args }) => setFields(ctx, arg(args, 'id'),
-      Object.fromEntries(SETTABLE_FIELDS.flatMap((field) => { const value = str(values, field); return value === undefined ? [] : [[field, value]]; }))),
+    options: Object.fromEntries(
+      SETTABLE_FIELDS.map((field) => [field, { type: 'string' }]),
+    ) as ParseArgsOptionsConfig,
+    run: ({ ctx, values, args }) =>
+      setFields(
+        ctx,
+        arg(args, 'id'),
+        Object.fromEntries(
+          SETTABLE_FIELDS.flatMap((field) => {
+            const value = str(values, field);
+            return value === undefined ? [] : [[field, value]];
+          }),
+        ),
+      ),
   }),
   'item describe': write({
     usage: 'item describe <id> (--text "…" | --file <path>)',
-    summary: 'Replace the description (the Markdown body without the steps); the steps stay. --text "" removes it',
+    summary:
+      'Replace the description (the Markdown body without the steps); the steps stay. --text "" removes it',
     args: ['id'],
     options: { text: { type: 'string' }, file: { type: 'string' } },
-    run: ({ ctx, values, args, io }) => setDescription(ctx, arg(args, 'id'), descriptionInput(values, io.cwd)),
+    run: ({ ctx, values, args, io }) =>
+      setDescription(ctx, arg(args, 'id'), descriptionInput(values, io.cwd)),
   }),
   'item move': write({
     usage: 'item move <id> <project>',
@@ -323,7 +471,8 @@ const COMMANDS: Record<string, Command> = {
     summary: 'Strike out step n as no longer needed',
     args: ['id', 'n'],
     options: { reason: { type: 'string' } },
-    run: ({ ctx, values, args }) => changeStep(ctx, arg(args, 'id'), stepNumber(arg(args, 'n')), 'skip', str(values, 'reason')),
+    run: ({ ctx, values, args }) =>
+      changeStep(ctx, arg(args, 'id'), stepNumber(arg(args, 'n')), 'skip', str(values, 'reason')),
   }),
   'journal add': write({
     usage: 'journal add <project> "<text>"',
@@ -338,7 +487,11 @@ const COMMANDS: Record<string, Command> = {
     args: ['project'],
     run: ({ ctx, values, args, io }) => {
       const notes = listJournal(ctx, arg(args, 'project'));
-      io.stdout.write(bool(values, 'json') ? `${JSON.stringify(notes, null, 2)}\n` : notes.map((n) => `${n.date}  ${n.file}\n`).join(''));
+      io.stdout.write(
+        bool(values, 'json')
+          ? `${JSON.stringify(notes, null, 2)}\n`
+          : notes.map((n) => `${n.date}  ${n.file}\n`).join(''),
+      );
       return 0;
     },
   },
@@ -349,7 +502,14 @@ export const COMMAND_NAMES: readonly string[] = Object.keys(COMMANDS);
 
 /** Runs the CLI with `argv` (without node and script) and returns the exit code. */
 export async function main(argv: string[], options: Partial<Io> = {}): Promise<number> {
-  const io: Io = { stdout: process.stdout, stderr: process.stderr, env: process.env, cwd: process.cwd(), now: () => new Date(), ...options };
+  const io: Io = {
+    stdout: process.stdout,
+    stderr: process.stderr,
+    env: process.env,
+    cwd: process.cwd(),
+    now: () => new Date(),
+    ...options,
+  };
   try {
     return await dispatch(argv, io);
   } catch (error) {
@@ -367,14 +527,26 @@ export async function main(argv: string[], options: Partial<Io> = {}): Promise<n
 
 async function dispatch(argv: string[], io: Io): Promise<number> {
   // A lenient first pass finds the command, so global options may come before it.
-  const words = parseArgs({ args: argv, options: GLOBAL_OPTIONS, allowPositionals: true, strict: false }).positionals;
-  const name = [`${words[0]} ${words[1]}`, words[0]].find((candidate) => candidate !== undefined && Object.hasOwn(COMMANDS, candidate));
+  const words = parseArgs({
+    args: argv,
+    options: GLOBAL_OPTIONS,
+    allowPositionals: true,
+    strict: false,
+  }).positionals;
+  const name = [`${words[0]} ${words[1]}`, words[0]].find(
+    (candidate) => candidate !== undefined && Object.hasOwn(COMMANDS, candidate),
+  );
   const command = name ? COMMANDS[name] : undefined;
 
   let values: Values;
   let positionals: string[];
   try {
-    ({ values, positionals } = parseArgs({ args: argv, options: { ...GLOBAL_OPTIONS, ...command?.options }, allowPositionals: true, strict: true }));
+    ({ values, positionals } = parseArgs({
+      args: argv,
+      options: { ...GLOBAL_OPTIONS, ...command?.options },
+      allowPositionals: true,
+      strict: true,
+    }));
   } catch (error) {
     throw new UsageError((error as Error).message);
   }
@@ -388,7 +560,11 @@ async function dispatch(argv: string[], io: Io): Promise<number> {
       io.stdout.write(usage());
       return 0;
     }
-    io.stderr.write(words.length ? `anvil: unknown command "${words.slice(0, 2).join(' ')}"\n\n${usage()}` : usage());
+    io.stderr.write(
+      words.length
+        ? `anvil: unknown command "${words.slice(0, 2).join(' ')}"\n\n${usage()}`
+        : usage(),
+    );
     return 2;
   }
   if (bool(values, 'help')) {
@@ -409,7 +585,10 @@ async function dispatch(argv: string[], io: Io): Promise<number> {
     return 0;
   }
   io.stdout.write(`${command.print ? command.print(result) : result.message}\n`);
-  if (commit) io.stdout.write(commit.committed ? `Committed ${commit.hash}\n` : `Not committed: ${commit.reason}\n`);
+  if (commit)
+    io.stdout.write(
+      commit.committed ? `Committed ${commit.hash}\n` : `Not committed: ${commit.reason}\n`,
+    );
   if (result.hint) io.stdout.write(`Hint: ${result.hint}\n`);
   return 0;
 }
@@ -423,27 +602,51 @@ function bindArgs(command: Command, given: string[]): Args {
   const rest = expected.at(-1)?.endsWith('…') ?? false;
   const required = expected.filter((a) => !/[?…]$/.test(a)).length;
   if (given.length < required || (!rest && given.length > expected.length)) {
-    const show = (a: string) => (a.endsWith('…') ? `[<${a.slice(0, -1)}>…]` : a.endsWith('?') ? `[<${a.slice(0, -1)}>]` : `<${a}>`);
+    const show = (a: string) =>
+      a.endsWith('…')
+        ? `[<${a.slice(0, -1)}>…]`
+        : a.endsWith('?')
+          ? `[<${a.slice(0, -1)}>]`
+          : `<${a}>`;
     const shown = expected.length ? expected.map(show).join(' ') : 'no arguments';
     throw new UsageError(`expected ${shown}\nUsage: anvil ${command.usage}`);
   }
-  return Object.fromEntries(expected.map((a, i) => [a.replace(/[?…]$/, ''), a.endsWith('…') ? given.slice(i).join(' ') || undefined : given[i]]));
+  return Object.fromEntries(
+    expected.map((a, i) => [
+      a.replace(/[?…]$/, ''),
+      a.endsWith('…') ? given.slice(i).join(' ') || undefined : given[i],
+    ]),
+  );
 }
 
 function runInit({ values, args, io }: Invocation): number {
   const result = initSpace(resolve(io.cwd, args.path ?? '.'), {
-    demo: bool(values, 'demo'), setDefault: bool(values, 'default'), gitEmail: str(values, 'git-email'), gitName: str(values, 'git-name'), env: io.env,
+    demo: bool(values, 'demo'),
+    setDefault: bool(values, 'default'),
+    gitEmail: str(values, 'git-email'),
+    gitName: str(values, 'git-name'),
+    env: io.env,
   });
   if (bool(values, 'json')) {
     io.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
     return 0;
   }
-  io.stdout.write(`Created a data space in ${result.dir}${result.demo ? ' with the demo projects' : ''}\n`);
-  io.stdout.write(result.commit.committed ? `Committed ${result.commit.hash}\n` : `Not committed: ${result.commit.reason}\n`);
-  io.stdout.write(result.config.written
-    ? `Default data space on this machine: ${result.dir} (${result.config.file})\n`
-    : `The default data space on this machine is still ${result.config.data}; use --default to change it.\n`);
-  io.stdout.write('Next: keep it in a private repository, for example: git remote add origin <url> && git push -u origin main\n');
+  io.stdout.write(
+    `Created a data space in ${result.dir}${result.demo ? ' with the demo projects' : ''}\n`,
+  );
+  io.stdout.write(
+    result.commit.committed
+      ? `Committed ${result.commit.hash}\n`
+      : `Not committed: ${result.commit.reason}\n`,
+  );
+  io.stdout.write(
+    result.config.written
+      ? `Default data space on this machine: ${result.dir} (${result.config.file})\n`
+      : `The default data space on this machine is still ${result.config.data}; use --default to change it.\n`,
+  );
+  io.stdout.write(
+    'Next: keep it in a private repository, for example: git remote add origin <url> && git push -u origin main\n',
+  );
   return 0;
 }
 
@@ -469,7 +672,8 @@ function runDoctor({ values, io }: Invocation): number {
     io.stdout.write(`${JSON.stringify(results, null, 2)}\n`);
   } else {
     const marks = { ok: 'ok  ', warn: 'warn', fail: 'FAIL' };
-    for (const r of results) io.stdout.write(`${marks[r.status]}  ${r.check.padEnd(11)} ${r.detail}\n`);
+    for (const r of results)
+      io.stdout.write(`${marks[r.status]}  ${r.check.padEnd(11)} ${r.detail}\n`);
   }
   return results.some((r) => r.status === 'fail') ? 1 : 0;
 }
@@ -477,13 +681,19 @@ function runDoctor({ values, io }: Invocation): number {
 /** Starts the server and returns; the open server keeps the process running until Ctrl+C. */
 async function runServe({ values, io }: Invocation): Promise<number> {
   const { dir } = resolveDataDir({ flag: str(values, 'data'), env: io.env, cwd: io.cwd });
-  const server = await startServer({ dir, logError: (error) => io.stderr.write(`anvil serve: ${(error as Error).stack ?? String(error)}\n`) });
+  const server = await startServer({
+    dir,
+    logError: (error) =>
+      io.stderr.write(`anvil serve: ${(error as Error).stack ?? String(error)}\n`),
+  });
   if (bool(values, 'json')) {
     io.stdout.write(`${JSON.stringify({ url: server.url, port: server.port, dir }, null, 2)}\n`);
     return 0;
   }
   io.stdout.write(`anvil board for ${dir}\n\n  ${server.url}\n\n`);
-  io.stdout.write('Open that URL in your browser. It carries a private token: do not share it. Press Ctrl+C to stop.\n');
+  io.stdout.write(
+    'Open that URL in your browser. It carries a private token: do not share it. Press Ctrl+C to stop.\n',
+  );
   return 0;
 }
 
@@ -513,7 +723,8 @@ function runAudit({ ctx, values, io }: Invocation & { ctx: Context }): number {
     io.stdout.write('Nothing to point out.\n');
     return 0;
   }
-  for (const f of findings) io.stdout.write(`${f.project}  ${f.id ?? '-'}  ${f.message}\n    ${f.hint}\n`);
+  for (const f of findings)
+    io.stdout.write(`${f.project}  ${f.id ?? '-'}  ${f.message}\n    ${f.hint}\n`);
   io.stdout.write(`\n${findings.length} finding(s)\n`);
   return 0;
 }
@@ -521,53 +732,90 @@ function runAudit({ ctx, values, io }: Invocation & { ctx: Context }): number {
 function runSearch({ ctx, values, args, io }: Invocation & { ctx: Context }): number {
   const project = str(values, 'project');
   if (project) getProject(ctx, project);
-  const { items, journal } = search(ctx, arg(args, 'text'), { project, includeArchive: bool(values, 'all') });
+  const { items, journal } = search(ctx, arg(args, 'text'), {
+    project,
+    includeArchive: bool(values, 'all'),
+  });
   if (bool(values, 'json')) {
     io.stdout.write(`${JSON.stringify({ items, journal }, null, 2)}\n`);
     return 0;
   }
   if (!items.length && !journal.length) io.stdout.write('No matches.\n');
-  for (const r of items) io.stdout.write(`${r.id}  ${r.status.padEnd(9)} ${r.title}${r.archived ? ' (archived)' : ''}\n`);
+  for (const r of items)
+    io.stdout.write(
+      `${r.id}  ${r.status.padEnd(9)} ${r.title}${r.archived ? ' (archived)' : ''}\n`,
+    );
   for (const hit of journal) io.stdout.write(`${hit.file}:${hit.line}  ${hit.text}\n`);
   return 0;
 }
 
-function runRelease({ ctx, values, args, io, now }: Invocation & { ctx: Context; now: Date }): ReleaseResult & { out: string | undefined } {
+function runRelease({
+  ctx,
+  values,
+  args,
+  io,
+  now,
+}: Invocation & { ctx: Context; now: Date }): ReleaseResult & { out: string | undefined } {
   const outOption = str(values, 'out');
   const out = outOption ? resolve(outOption) : undefined;
-  if (out && existsSync(out)) throw new AnvilError(`${out} already exists; anvil does not overwrite it (print the notes and paste them instead)`);
+  if (out && existsSync(out))
+    throw new AnvilError(
+      `${out} already exists; anvil does not overwrite it (print the notes and paste them instead)`,
+    );
   const dryRun = bool(values, 'dry-run');
   const ref = str(values, 'ref');
-  const result = releaseProject(ctx, arg(args, 'id'), arg(args, 'version'), {
-    exclude: list(values, 'exclude'), dryRun, ...(ref ? { git: { dir: io.cwd, ref } } : {}),
-  }, now);
+  const result = releaseProject(
+    ctx,
+    arg(args, 'id'),
+    arg(args, 'version'),
+    {
+      exclude: list(values, 'exclude'),
+      dryRun,
+      ...(ref ? { git: { dir: io.cwd, ref } } : {}),
+    },
+    now,
+  );
   if (out && !dryRun) writeFileSync(out, `${result.notes}\n`, { flag: 'wx' });
   return { ...result, out: dryRun ? undefined : out };
 }
 
-const VERDICT_LABEL = { in: 'in this version', out: 'stays done', unverified: 'released by status' } as const;
+const VERDICT_LABEL = {
+  in: 'in this version',
+  out: 'stays done',
+  unverified: 'released by status',
+} as const;
 
 /** What git said about each item, before the summary; nothing without --ref. */
 function releaseChecks({ checks }: ReleaseResult): string {
   if (!checks?.length) return '';
   const width = Math.max(...checks.map((c) => c.id.length));
-  const lines = checks.map((c) => `  ${c.id.padEnd(width)}  ${VERDICT_LABEL[c.verdict].padEnd(18)}  ${c.detail}`);
+  const lines = checks.map(
+    (c) => `  ${c.id.padEnd(width)}  ${VERDICT_LABEL[c.verdict].padEnd(18)}  ${c.detail}`,
+  );
   return `${lines.join('\n')}\n\n`;
 }
 
 function runShow({ ctx, values, args, io }: Invocation & { ctx: Context }): number {
   const entry = getItem(ctx, arg(args, 'id'));
   const children = childrenOf(entry, ctx.space.items, ctx.byId).map((child) => ({
-    id: child.item.fields.id, status: child.item.fields.status, title: child.item.fields.title,
+    id: child.item.fields.id,
+    status: child.item.fields.status,
+    title: child.item.fields.title,
   }));
   if (bool(values, 'json')) {
     const { fields, body, steps } = entry.item;
-    io.stdout.write(`${JSON.stringify({ file: entry.file, project: entry.project, archived: entry.archived, fields, body, steps, children }, null, 2)}\n`);
+    io.stdout.write(
+      `${JSON.stringify({ file: entry.file, project: entry.project, archived: entry.archived, fields, body, steps, children }, null, 2)}\n`,
+    );
     return 0;
   }
-  io.stdout.write(`# ${entry.file}${entry.archived ? ' (archived)' : ''}\n${serializeItem(entry.item)}`);
+  io.stdout.write(
+    `# ${entry.file}${entry.archived ? ' (archived)' : ''}\n${serializeItem(entry.item)}`,
+  );
   if (children.length) {
-    io.stdout.write(`\nChild tasks:\n${children.map((c) => `  ${c.id}  ${c.status.padEnd(9)} ${c.title}\n`).join('')}`);
+    io.stdout.write(
+      `\nChild tasks:\n${children.map((c) => `  ${c.id}  ${c.status.padEnd(9)} ${c.title}\n`).join('')}`,
+    );
   }
   return 0;
 }
@@ -591,11 +839,22 @@ function runList({ ctx, values, io }: Invocation & { ctx: Context }): number {
     .map((entry) => {
       const { fields, steps } = entry.item;
       const done = steps.filter((s) => s.checked).length;
-      return { id: fields.id, project: entry.project, status: fields.status, kind: fields.kind, title: fields.title, steps: steps.length ? `${done}/${steps.length}` : '', archived: entry.archived };
+      return {
+        id: fields.id,
+        project: entry.project,
+        status: fields.status,
+        kind: fields.kind,
+        title: fields.title,
+        steps: steps.length ? `${done}/${steps.length}` : '',
+        archived: entry.archived,
+      };
     })
-    .sort((a, b) => a.project.localeCompare(b.project)
-      || STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status)
-      || idNumber(a.id) - idNumber(b.id));
+    .sort(
+      (a, b) =>
+        a.project.localeCompare(b.project) ||
+        STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status) ||
+        idNumber(a.id) - idNumber(b.id),
+    );
 
   if (bool(values, 'json')) {
     io.stdout.write(`${JSON.stringify(rows, null, 2)}\n`);
@@ -604,7 +863,9 @@ function runList({ ctx, values, io }: Invocation & { ctx: Context }): number {
   } else {
     const width = Math.max(...rows.map((r) => r.id.length));
     for (const r of rows) {
-      io.stdout.write(`${r.id.padEnd(width)}  ${r.status.padEnd(9)} ${r.kind.padEnd(8)} ${r.title}${r.steps ? ` [${r.steps}]` : ''}${r.archived ? ' (archived)' : ''}\n`);
+      io.stdout.write(
+        `${r.id.padEnd(width)}  ${r.status.padEnd(9)} ${r.kind.padEnd(8)} ${r.title}${r.steps ? ` [${r.steps}]` : ''}${r.archived ? ' (archived)' : ''}\n`,
+      );
     }
   }
   return 0;
@@ -647,7 +908,8 @@ function list(values: Values, key: string): string[] {
 function descriptionInput(values: Values, cwd: string): string {
   const text = str(values, 'text');
   const file = str(values, 'file');
-  if ((text === undefined) === (file === undefined)) throw new UsageError('item describe needs either --text "…" or --file <path>');
+  if ((text === undefined) === (file === undefined))
+    throw new UsageError('item describe needs either --text "…" or --file <path>');
   if (text !== undefined) return text;
   const path = resolve(cwd, file ?? '');
   if (!existsSync(path)) throw new UsageError(`${path} does not exist`);
@@ -669,5 +931,6 @@ function idNumber(id: string): number {
 }
 
 function readVersion(): string {
-  return (JSON.parse(readFileSync(join(TOOL_ROOT, 'package.json'), 'utf8')) as { version: string }).version;
+  return (JSON.parse(readFileSync(join(TOOL_ROOT, 'package.json'), 'utf8')) as { version: string })
+    .version;
 }

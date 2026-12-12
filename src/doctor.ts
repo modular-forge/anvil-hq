@@ -5,7 +5,15 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { TOOL_ROOT } from './data-dir.ts';
 import { errorCode } from './fsutil.ts';
-import { configValue, isRepository, isRepositoryRoot, originUrl, repoSlug, uncommittedChanges, unpushedCount } from './git.ts';
+import {
+  configValue,
+  isRepository,
+  isRepositoryRoot,
+  originUrl,
+  repoSlug,
+  uncommittedChanges,
+  unpushedCount,
+} from './git.ts';
 import { validateSpace } from './validate.ts';
 
 export type CheckStatus = 'ok' | 'warn' | 'fail';
@@ -16,7 +24,9 @@ export interface CheckResult {
   detail: string;
 }
 
-export type VisibilityLookup = (slug: string) => { value: string; error?: undefined } | { value?: undefined; error: string };
+export type VisibilityLookup = (
+  slug: string,
+) => { value: string; error?: undefined } | { value?: undefined; error: string };
 
 export interface DoctorOptions {
   gh?: VisibilityLookup;
@@ -24,9 +34,13 @@ export interface DoctorOptions {
   toolRoot?: string;
 }
 
-export function doctor(dir: string, { gh = ghVisibility, toolRoot = TOOL_ROOT }: DoctorOptions = {}): CheckResult[] {
+export function doctor(
+  dir: string,
+  { gh = ghVisibility, toolRoot = TOOL_ROOT }: DoctorOptions = {},
+): CheckResult[] {
   const results: CheckResult[] = [];
-  const add = (check: string, status: CheckStatus, detail: string) => results.push({ check, status, detail });
+  const add = (check: string, status: CheckStatus, detail: string) =>
+    results.push({ check, status, detail });
 
   const hook = hookCheck(toolRoot);
   if (hook) add('hook', hook.status, hook.detail);
@@ -36,14 +50,28 @@ export function doctor(dir: string, { gh = ghVisibility, toolRoot = TOOL_ROOT }:
   else add('format', 'ok', `${stats.projects} project(s), ${stats.items} item(s)`);
 
   if (!isRepository(dir)) {
-    add('git', 'fail', 'the data space is not a git repository, so changes have no history or backup');
+    add(
+      'git',
+      'fail',
+      'the data space is not a git repository, so changes have no history or backup',
+    );
     return results;
   }
   const email = configValue(dir, 'user.email');
-  add('identity', email ? 'ok' : 'fail', email ? `commits as ${email}` : 'no user.email: set one (a noreply address keeps yours private)');
+  add(
+    'identity',
+    email ? 'ok' : 'fail',
+    email
+      ? `commits as ${email}`
+      : 'no user.email: set one (a noreply address keeps yours private)',
+  );
 
   const changes = uncommittedChanges(dir);
-  add('uncommitted', changes.length ? 'warn' : 'ok', changes.length ? `${changes.length} uncommitted change(s)` : 'nothing uncommitted');
+  add(
+    'uncommitted',
+    changes.length ? 'warn' : 'ok',
+    changes.length ? `${changes.length} uncommitted change(s)` : 'nothing uncommitted',
+  );
 
   const url = originUrl(dir);
   if (!url) {
@@ -51,14 +79,26 @@ export function doctor(dir: string, { gh = ghVisibility, toolRoot = TOOL_ROOT }:
     return results;
   }
   const unpushed = unpushedCount(dir);
-  if (unpushed === null) add('push', 'warn', 'the branch has no upstream; push it with `git push -u origin main`');
-  else add('push', unpushed ? 'warn' : 'ok', unpushed ? `${unpushed} commit(s) not pushed` : 'everything pushed');
+  if (unpushed === null)
+    add('push', 'warn', 'the branch has no upstream; push it with `git push -u origin main`');
+  else
+    add(
+      'push',
+      unpushed ? 'warn' : 'ok',
+      unpushed ? `${unpushed} commit(s) not pushed` : 'everything pushed',
+    );
 
   const slug = repoSlug(url);
   const visibility = slug ? gh(slug) : { error: `cannot read owner/name from ${url}` };
-  if (visibility.error !== undefined) add('private', 'warn', `cannot check the remote's visibility: ${visibility.error}`);
+  if (visibility.error !== undefined)
+    add('private', 'warn', `cannot check the remote's visibility: ${visibility.error}`);
   else if (visibility.value === 'PRIVATE') add('private', 'ok', `${slug} is private`);
-  else add('private', 'fail', `${slug} is ${visibility.value?.toLowerCase()}: make it private, your data is exposed`);
+  else
+    add(
+      'private',
+      'fail',
+      `${slug} is ${visibility.value?.toLowerCase()}: make it private, your data is exposed`,
+    );
   return results;
 }
 
@@ -72,20 +112,33 @@ export function hookCheck(toolRoot: string): Omit<CheckResult, 'check'> | null {
   if (hooksPath === '.githooks' && existsSync(join(toolRoot, '.githooks', 'pre-commit'))) {
     return { status: 'ok', detail: 'the anvil-hq pre-commit hook is active' };
   }
-  return { status: 'warn', detail: 'the anvil-hq pre-commit hook is not active; run `npm run hooks` in the anvil-hq folder' };
+  return {
+    status: 'warn',
+    detail:
+      'the anvil-hq pre-commit hook is not active; run `npm run hooks` in the anvil-hq folder',
+  };
 }
 
 /** Visibility of a GitHub repository through the gh CLI. */
 export function ghVisibility(slug: string): ReturnType<VisibilityLookup> {
   try {
-    const value = execFileSync('gh', ['repo', 'view', slug, '--json', 'visibility', '--jq', '.visibility'], {
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'pipe'],
-    }).trim();
+    const value = execFileSync(
+      'gh',
+      ['repo', 'view', slug, '--json', 'visibility', '--jq', '.visibility'],
+      {
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+      },
+    ).trim();
     return { value };
   } catch (error) {
     if (errorCode(error) === 'ENOENT') return { error: 'gh is not installed' };
     const failure = error as Error & { stderr?: string };
-    return { error: String(failure.stderr || failure.message).trim().split('\n')[0] ?? 'unknown error' };
+    return {
+      error:
+        String(failure.stderr || failure.message)
+          .trim()
+          .split('\n')[0] ?? 'unknown error',
+    };
   }
 }

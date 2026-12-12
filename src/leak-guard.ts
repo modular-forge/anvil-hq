@@ -26,7 +26,12 @@ export interface CandidateFile {
 export function looksLikeItem(text: string): boolean {
   try {
     const header = parseHeader(splitDocument(text).headerLines);
-    return typeof header.id === 'string' && ITEM_ID.test(header.id) && typeof header.kind === 'string' && typeof header.status === 'string';
+    return (
+      typeof header.id === 'string' &&
+      ITEM_ID.test(header.id) &&
+      typeof header.kind === 'string' &&
+      typeof header.status === 'string'
+    );
   } catch {
     return false;
   }
@@ -36,7 +41,12 @@ export function looksLikeItem(text: string): boolean {
 export function looksLikeRegistry(text: string): boolean {
   try {
     const value: unknown = JSON.parse(text);
-    return typeof value === 'object' && value !== null && 'schemaVersion' in value && Array.isArray((value as { projects?: unknown }).projects);
+    return (
+      typeof value === 'object' &&
+      value !== null &&
+      'schemaVersion' in value &&
+      Array.isArray((value as { projects?: unknown }).projects)
+    );
   } catch {
     return false;
   }
@@ -48,7 +58,10 @@ export function findLeaks(files: CandidateFile[]): Leak[] {
   for (const { path, read } of files) {
     if (path.startsWith(ALLOWED_PREFIX)) continue;
     if (DATA_FOLDER.test(path)) {
-      leaks.push({ path, reason: 'is inside a data space folder (projects/<id>/items, archive or journal)' });
+      leaks.push({
+        path,
+        reason: 'is inside a data space folder (projects/<id>/items, archive or journal)',
+      });
       continue;
     }
     const isMarkdown = path.endsWith('.md');
@@ -56,13 +69,18 @@ export function findLeaks(files: CandidateFile[]): Leak[] {
     if (!isMarkdown && !isRegistry) continue;
     const text = read();
     if (isMarkdown && looksLikeItem(text)) leaks.push({ path, reason: 'has an item header' });
-    if (isRegistry && looksLikeRegistry(text)) leaks.push({ path, reason: 'is a projects.json data registry' });
+    if (isRegistry && looksLikeRegistry(text))
+      leaks.push({ path, reason: 'is a projects.json data registry' });
   }
   return leaks;
 }
 
 function git(dir: string, args: string[]): string {
-  return execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 });
+  return execFileSync('git', ['-C', dir, ...args], {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+    maxBuffer: 64 * 1024 * 1024,
+  });
 }
 
 /** Files staged for the next commit (added, copied, modified or renamed), read from the index. */

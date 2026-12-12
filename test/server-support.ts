@@ -30,26 +30,53 @@ export interface Call {
 }
 
 /** Starts a server on a free port over a made-up data space; stops it after the test. */
-export async function startTestServer(t: TestContext, files: SpaceFiles, options: Partial<ServerOptions> & { dir?: string } = {}) {
+export async function startTestServer(
+  t: TestContext,
+  files: SpaceFiles,
+  options: Partial<ServerOptions> & { dir?: string } = {},
+) {
   const dir = options.dir ?? makeSpace(t, files);
   const errors: unknown[] = [];
-  const server = await startServer({ dir, port: 0, token: TOKEN, staticDir: board(t), logError: (e) => errors.push(e), ...options });
-  t.after(() => server.close());
-  const call = (path: string, { method = 'GET', headers = {}, body, json, token = TOKEN }: Call = {}) => new Promise<Reply>((resolve, reject) => {
-    const all: Record<string, string> = {
-      ...(token === false ? {} : { 'x-anvil-token': token }),
-      ...(json === undefined ? {} : { 'content-type': 'application/json' }),
-      ...headers,
-    };
-    const req = request({ host: '127.0.0.1', port: server.port, path, method, headers: all }, (res) => {
-      let text = '';
-      res.setEncoding('utf8');
-      res.on('data', (chunk) => { text += chunk; });
-      res.on('end', () => resolve({ status: res.statusCode ?? 0, headers: res.headers, text, json: () => JSON.parse(text) }));
-    });
-    req.on('error', reject);
-    req.end(json === undefined ? body : JSON.stringify(json));
+  const server = await startServer({
+    dir,
+    port: 0,
+    token: TOKEN,
+    staticDir: board(t),
+    logError: (e) => errors.push(e),
+    ...options,
   });
+  t.after(() => server.close());
+  const call = (
+    path: string,
+    { method = 'GET', headers = {}, body, json, token = TOKEN }: Call = {},
+  ) =>
+    new Promise<Reply>((resolve, reject) => {
+      const all: Record<string, string> = {
+        ...(token === false ? {} : { 'x-anvil-token': token }),
+        ...(json === undefined ? {} : { 'content-type': 'application/json' }),
+        ...headers,
+      };
+      const req = request(
+        { host: '127.0.0.1', port: server.port, path, method, headers: all },
+        (res) => {
+          let text = '';
+          res.setEncoding('utf8');
+          res.on('data', (chunk) => {
+            text += chunk;
+          });
+          res.on('end', () =>
+            resolve({
+              status: res.statusCode ?? 0,
+              headers: res.headers,
+              text,
+              json: () => JSON.parse(text),
+            }),
+          );
+        },
+      );
+      req.on('error', reject);
+      req.end(json === undefined ? body : JSON.stringify(json));
+    });
   return { dir, server, call, errors };
 }
 

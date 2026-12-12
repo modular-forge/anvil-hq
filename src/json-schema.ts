@@ -23,7 +23,15 @@ export interface SchemaError {
   message: string;
 }
 
-const ANNOTATIONS = new Set(['$schema', '$id', '$comment', 'title', 'description', 'examples', 'default']);
+const ANNOTATIONS = new Set([
+  '$schema',
+  '$id',
+  '$comment',
+  'title',
+  'description',
+  'examples',
+  'default',
+]);
 const NESTED = new Set(['properties', 'additionalProperties', 'items']);
 
 type Check = (schema: Schema, value: unknown) => string | null;
@@ -39,16 +47,24 @@ const CHECKS: Record<string, Check> = {
     return schema.enum?.includes(value) ? null : `must be one of ${schema.enum?.join(', ')}`;
   },
   pattern(schema, value) {
-    return typeof value !== 'string' || new RegExp(schema.pattern ?? '', 'u').test(value) ? null : `does not match ${schema.pattern}`;
+    return typeof value !== 'string' || new RegExp(schema.pattern ?? '', 'u').test(value)
+      ? null
+      : `does not match ${schema.pattern}`;
   },
   minLength(schema, value) {
-    return typeof value !== 'string' || [...value].length >= (schema.minLength ?? 0) ? null : `must have at least ${schema.minLength} character(s)`;
+    return typeof value !== 'string' || [...value].length >= (schema.minLength ?? 0)
+      ? null
+      : `must have at least ${schema.minLength} character(s)`;
   },
   maxLength(schema, value) {
-    return typeof value !== 'string' || [...value].length <= (schema.maxLength ?? Infinity) ? null : `must have at most ${schema.maxLength} characters`;
+    return typeof value !== 'string' || [...value].length <= (schema.maxLength ?? Infinity)
+      ? null
+      : `must have at most ${schema.maxLength} characters`;
   },
   minimum(schema, value) {
-    return typeof value !== 'number' || value >= (schema.minimum ?? -Infinity) ? null : `must be ${schema.minimum} or more`;
+    return typeof value !== 'number' || value >= (schema.minimum ?? -Infinity)
+      ? null
+      : `must be ${schema.minimum} or more`;
   },
   format(schema, value) {
     if (typeof value !== 'string') return null;
@@ -94,20 +110,29 @@ export function validateSchema(schema: Schema, value: unknown, path = ''): Schem
   }
   const { items } = schema;
   if (Array.isArray(value) && items) {
-    value.forEach((child: unknown, i) => errors.push(...validateSchema(items, child, `${path}[${i}]`)));
+    value.forEach((child: unknown, i) =>
+      errors.push(...validateSchema(items, child, `${path}[${i}]`)),
+    );
   }
   return errors;
 }
 
 function matchesType(value: unknown, type: string): boolean {
   switch (type) {
-    case 'object': return isObject(value);
-    case 'array': return Array.isArray(value);
-    case 'string': return typeof value === 'string';
-    case 'integer': return Number.isInteger(value);
-    case 'number': return typeof value === 'number' && Number.isFinite(value);
-    case 'boolean': return typeof value === 'boolean';
-    default: throw new Error(`unsupported type "${type}"`);
+    case 'object':
+      return isObject(value);
+    case 'array':
+      return Array.isArray(value);
+    case 'string':
+      return typeof value === 'string';
+    case 'integer':
+      return Number.isInteger(value);
+    case 'number':
+      return typeof value === 'number' && Number.isFinite(value);
+    case 'boolean':
+      return typeof value === 'boolean';
+    default:
+      throw new Error(`unsupported type "${type}"`);
   }
 }
 

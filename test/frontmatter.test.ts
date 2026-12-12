@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { FormatError, needsQuotes, parseHeader, serializeHeader, splitDocument } from '../src/frontmatter.ts';
+import {
+  FormatError,
+  needsQuotes,
+  parseHeader,
+  serializeHeader,
+  splitDocument,
+} from '../src/frontmatter.ts';
 
 describe('splitDocument', () => {
   it('separates the header from the body', () => {
@@ -33,7 +39,9 @@ describe('parseHeader', () => {
   });
 
   it('keeps colons inside plain values, such as URLs', () => {
-    assert.deepEqual(parseHeader(['link: https://example.com/a']), { link: 'https://example.com/a' });
+    assert.deepEqual(parseHeader(['link: https://example.com/a']), {
+      link: 'https://example.com/a',
+    });
   });
 
   it('reads flow lists, with quoted items and commas inside quotes', () => {
@@ -63,19 +71,56 @@ describe('parseHeader', () => {
 
 describe('needsQuotes', () => {
   it('quotes what YAML would read as a number, boolean, null or date', () => {
-    for (const value of ['1.10', '42', '1e3', '0x1F', '.inf', 'no', 'Yes', 'off', 'null', '~', '12:30', '2026-11-09']) {
+    for (const value of [
+      '1.10',
+      '42',
+      '1e3',
+      '0x1F',
+      '.inf',
+      'no',
+      'Yes',
+      'off',
+      'null',
+      '~',
+      '12:30',
+      '2026-11-09',
+    ]) {
       assert.equal(needsQuotes(value), true, value);
     }
   });
 
   it('quotes what YAML would parse as syntax', () => {
-    for (const value of ['', ' padded', 'a: b', 'ends with:', 'a #comment', '- item', '[x]', '{x}', '"q"', "'q'", '*ref', '&anchor', '!tag', '@at', '%p', '`b']) {
+    for (const value of [
+      '',
+      ' padded',
+      'a: b',
+      'ends with:',
+      'a #comment',
+      '- item',
+      '[x]',
+      '{x}',
+      '"q"',
+      "'q'",
+      '*ref',
+      '&anchor',
+      '!tag',
+      '@at',
+      '%p',
+      '`b',
+    ]) {
       assert.equal(needsQuotes(value), true, JSON.stringify(value));
     }
   });
 
   it('leaves ordinary text unquoted', () => {
-    for (const value of ['AL-12', 'Render project cards', 'v1.10', '1.2.3', 'https://example.com/x?a=1#top', "it's fine"]) {
+    for (const value of [
+      'AL-12',
+      'Render project cards',
+      'v1.10',
+      '1.2.3',
+      'https://example.com/x?a=1#top',
+      "it's fine",
+    ]) {
       assert.equal(needsQuotes(value), false, value);
     }
   });
@@ -99,14 +144,31 @@ describe('serializeHeader', () => {
 
   it('quotes ambiguous values and leaves date fields plain', () => {
     const lines = serializeHeader(
-      { since: '2026-11-09', release: '1.10', title: '2026-11-09', labels: ['a', 'b, c'], none: [] },
+      {
+        since: '2026-11-09',
+        release: '1.10',
+        title: '2026-11-09',
+        labels: ['a', 'b, c'],
+        none: [],
+      },
       { dateKeys: new Set(['since']) },
     );
-    assert.deepEqual(lines, ['since: 2026-11-09', 'release: "1.10"', 'title: "2026-11-09"', 'labels: [a, "b, c"]', 'none: []']);
+    assert.deepEqual(lines, [
+      'since: 2026-11-09',
+      'release: "1.10"',
+      'title: "2026-11-09"',
+      'labels: [a, "b, c"]',
+      'none: []',
+    ]);
   });
 
   it('round-trips through parseHeader', () => {
-    const original = { title: 'Say "hi": now', release: '1.10', note: "it's", labels: ['x, y', 'z'] };
+    const original = {
+      title: 'Say "hi": now',
+      release: '1.10',
+      note: "it's",
+      labels: ['x, y', 'z'],
+    };
     assert.deepEqual(parseHeader(serializeHeader(original)), original);
   });
 

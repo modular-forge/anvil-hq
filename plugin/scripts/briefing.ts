@@ -37,7 +37,10 @@ export function runAnvilBriefing(cwd: string): BriefingRun {
 /** The rules for working with anvil during a session; nothing if the file cannot be read. */
 export function sessionRules(): string {
   try {
-    return readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'rules', 'session.md'), 'utf8').replaceAll('\r\n', '\n');
+    return readFileSync(
+      join(dirname(fileURLToPath(import.meta.url)), '..', 'rules', 'session.md'),
+      'utf8',
+    ).replaceAll('\r\n', '\n');
   } catch {
     return '';
   }
@@ -55,7 +58,12 @@ export function hookOutput(run: BriefingRun, rules = ''): string {
 // Run as the hook, not when a test imports it.
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
-    process.stdout.write(hookOutput(runAnvilBriefing(process.env['CLAUDE_PROJECT_DIR'] || process.cwd()), sessionRules()));
+    process.stdout.write(
+      hookOutput(
+        runAnvilBriefing(process.env['CLAUDE_PROJECT_DIR'] || process.cwd()),
+        sessionRules(),
+      ),
+    );
   } catch {
     // Nothing to add to the session.
   }

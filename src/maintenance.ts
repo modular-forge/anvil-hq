@@ -14,7 +14,10 @@ export const DEFAULT_ARCHIVE_AFTER_DAYS = 60;
  * Whether an item is in its final status: released in a versioned project, done elsewhere and
  * always for decisions and ideas, or cancelled. Decisions still in force never are.
  */
-export function isFinal(fields: Pick<ItemFields, 'kind' | 'status' | 'supersededBy'>, project: Pick<Project, 'release'> | undefined): boolean {
+export function isFinal(
+  fields: Pick<ItemFields, 'kind' | 'status' | 'supersededBy'>,
+  project: Pick<Project, 'release'> | undefined,
+): boolean {
   if (fields.status === 'cancelled') return true;
   if (fields.kind === 'decision') return fields.status === 'done' && Boolean(fields.supersededBy);
   if (fields.kind === 'idea') return fields.status === 'done';
@@ -31,12 +34,19 @@ export interface ArchiveResult extends Change {
  * Moves items that have been in their final status for `archiveAfterDays` days, counted from
  * `since`, to archive/<year of since>/. With `dryRun`, only lists them.
  */
-export function archiveItems(ctx: Context, now: Date, { dryRun = false }: { dryRun?: boolean } = {}): ArchiveResult {
+export function archiveItems(
+  ctx: Context,
+  now: Date,
+  { dryRun = false }: { dryRun?: boolean } = {},
+): ArchiveResult {
   const days = ctx.space.registry.archiveAfterDays ?? DEFAULT_ARCHIVE_AFTER_DAYS;
   const cutoff = toDay(today(now)) - days * DAY_MS;
-  const due = ctx.space.items.filter((entry) => !entry.archived
-    && isFinal(entry.item.fields, ctx.projects.get(entry.project))
-    && toDay(entry.item.fields.since) <= cutoff);
+  const due = ctx.space.items.filter(
+    (entry) =>
+      !entry.archived &&
+      isFinal(entry.item.fields, ctx.projects.get(entry.project)) &&
+      toDay(entry.item.fields.since) <= cutoff,
+  );
 
   const moves = due.map((entry) => ({
     entry,
@@ -65,19 +75,41 @@ export interface SearchResult {
  * Case-insensitive search in item ids, titles, labels and bodies, and in journal notes.
  * Archived items only with `includeArchive`.
  */
-export function search(ctx: Context, text: string, { project, includeArchive = false }: { project?: string | undefined; includeArchive?: boolean } = {}): SearchResult {
+export function search(
+  ctx: Context,
+  text: string,
+  {
+    project,
+    includeArchive = false,
+  }: { project?: string | undefined; includeArchive?: boolean } = {},
+): SearchResult {
   const needle = text.toLowerCase();
   const matches = (value: string) => value.toLowerCase().includes(needle);
   const items = ctx.space.items
-    .filter((entry) => (includeArchive || !entry.archived) && (!project || entry.project === project))
-    .filter(({ item: { fields, body } }) => [fields.id, fields.title, body, ...(fields.labels ?? []), ...(fields.aliases ?? [])].some(matches))
-    .map((entry) => ({ id: entry.item.fields.id, status: entry.item.fields.status, title: entry.item.fields.title, file: entry.file, archived: entry.archived }));
+    .filter(
+      (entry) => (includeArchive || !entry.archived) && (!project || entry.project === project),
+    )
+    .filter(({ item: { fields, body } }) =>
+      [fields.id, fields.title, body, ...(fields.labels ?? []), ...(fields.aliases ?? [])].some(
+        matches,
+      ),
+    )
+    .map((entry) => ({
+      id: entry.item.fields.id,
+      status: entry.item.fields.status,
+      title: entry.item.fields.title,
+      file: entry.file,
+      archived: entry.archived,
+    }));
 
   const journal = ctx.space.journals
     .filter((note) => !project || note.project === project)
-    .flatMap((note) => readFileSync(join(ctx.dir, note.file), 'utf8').split('\n')
-      .map((line, i) => ({ file: note.file, line: i + 1, text: line.trim() }))
-      .filter((hit) => matches(hit.text)));
+    .flatMap((note) =>
+      readFileSync(join(ctx.dir, note.file), 'utf8')
+        .split('\n')
+        .map((line, i) => ({ file: note.file, line: i + 1, text: line.trim() }))
+        .filter((hit) => matches(hit.text)),
+    );
   return { items, journal };
 }
 

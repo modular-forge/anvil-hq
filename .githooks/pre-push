@@ -1,0 +1,10 @@
+#!/bin/sh
+# Blocks pushes to main (changes reach main only through a merged pull request), then runs the
+# project checks. Any failure cancels the push. Activated with `npm run hooks` (core.hooksPath).
+while read -r local_ref local_sha remote_ref remote_sha; do
+  if [ "$remote_ref" = "refs/heads/main" ]; then
+    echo "pre-push: pushing to main is blocked; open a pull request and merge it." >&2
+    exit 1
+  fi
+done
+npm run check

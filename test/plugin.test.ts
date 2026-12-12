@@ -21,11 +21,17 @@ function frontmatter(path: string): Record<string, string> {
   const text = readFileSync(path, 'utf8').replaceAll('\r\n', '\n');
   const match = /^---\n([\s\S]*?)\n---\n/.exec(text);
   assert.ok(match, `${path} starts with frontmatter`);
-  const entries = (match[1] ?? '').split('\n').map((line) => /^([a-z-]+):\s*(.*)$/.exec(line)).filter((m) => m !== null);
+  const entries = (match[1] ?? '')
+    .split('\n')
+    .map((line) => /^([a-z-]+):\s*(.*)$/.exec(line))
+    .filter((m) => m !== null);
   return Object.fromEntries(entries.map((m) => [m[1] ?? '', m[2] ?? '']));
 }
 
-const skills = readdirSync(join(PLUGIN, 'skills')).map((name) => ({ name, file: join(PLUGIN, 'skills', name, 'SKILL.md') }));
+const skills = readdirSync(join(PLUGIN, 'skills')).map((name) => ({
+  name,
+  file: join(PLUGIN, 'skills', name, 'SKILL.md'),
+}));
 
 /** Every Bash command pattern a skill pre-approves, e.g. "anvil item list *". */
 function approvedCommands(file: string): string[] {
@@ -46,7 +52,10 @@ describe('plugin manifests', () => {
   });
 
   it('starts sessions with a hook whose script exists, run by node', () => {
-    const hooks = json(join(PLUGIN, 'hooks', 'hooks.json'))['hooks'] as Record<string, { hooks: { command: string; args: string[] }[] }[]>;
+    const hooks = json(join(PLUGIN, 'hooks', 'hooks.json'))['hooks'] as Record<
+      string,
+      { hooks: { command: string; args: string[] }[] }[]
+    >;
     const start = hooks['SessionStart']?.[0]?.hooks[0];
     assert.equal(start?.command, 'node');
     const script = start?.args[0]?.replace('${CLAUDE_PLUGIN_ROOT}', PLUGIN) ?? '';
@@ -63,7 +72,10 @@ describe('plugin manifests', () => {
   });
 
   it('keeps the review for the user to call', () => {
-    assert.equal(frontmatter(join(PLUGIN, 'skills', 'review', 'SKILL.md'))['disable-model-invocation'], 'true');
+    assert.equal(
+      frontmatter(join(PLUGIN, 'skills', 'review', 'SKILL.md'))['disable-model-invocation'],
+      'true',
+    );
   });
 
   it('lets Claude start the wrap-up when the user stops, which still asks before writing', () => {
@@ -71,7 +83,10 @@ describe('plugin manifests', () => {
     assert.equal(wrapUp['disable-model-invocation'], undefined);
     assert.match(wrapUp['description'] ?? '', /done for the day/);
     assert.match(wrapUp['description'] ?? '', /switching to another project/);
-    assert.match(readFileSync(join(PLUGIN, 'skills', 'wrap-up', 'SKILL.md'), 'utf8'), /Nothing is written before the user says yes/);
+    assert.match(
+      readFileSync(join(PLUGIN, 'skills', 'wrap-up', 'SKILL.md'), 'utf8'),
+      /Nothing is written before the user says yes/,
+    );
   });
 
   it('runs the review as the auditor, which exists', () => {
@@ -95,7 +110,10 @@ describe('what the plugin lets Claude run without asking', () => {
       const commands = approvedCommands(file);
       assert.ok(commands.length > 0, `${name} pre-approves its reads`);
       for (const command of commands) {
-        assert.ok(READ_ONLY.some((pattern) => pattern.test(command)), `${name} pre-approves "${command}", which is not read-only`);
+        assert.ok(
+          READ_ONLY.some((pattern) => pattern.test(command)),
+          `${name} pre-approves "${command}", which is not read-only`,
+        );
       }
     }
   });
@@ -110,7 +128,10 @@ describe('the session start hook', () => {
   });
 
   it('adds the session rules after a briefing, and nothing without one', () => {
-    assert.equal(hookOutput({ status: 0, stdout: '# anvil: Alpha\n' }, '## Rules\n\n- One\n'), '# anvil: Alpha\n\n## Rules\n\n- One\n');
+    assert.equal(
+      hookOutput({ status: 0, stdout: '# anvil: Alpha\n' }, '## Rules\n\n- One\n'),
+      '# anvil: Alpha\n\n## Rules\n\n- One\n',
+    );
     assert.equal(hookOutput({ status: 0, stdout: '' }, '## Rules\n'), '');
     assert.equal(hookOutput({ status: 1, stdout: 'Error: …' }, '## Rules\n'), '');
   });
@@ -120,8 +141,16 @@ describe('the session start hook', () => {
     assert.match(rules, /^## Working with anvil in this session\n/);
     const named = [...rules.matchAll(/`anvil ([a-z]+(?: [a-z]+)?)/g)].map((m) => m[1] ?? '');
     assert.ok(named.length >= 4, 'the rules show the commands to use');
-    for (const name of named) assert.ok(COMMAND_NAMES.includes(name), `"anvil ${name}" is a command`);
-    for (const rule of ['Tie the work to an item', 'Keep the item live', 'Ask first', 'One project per session', 'Say where the focus is', 'Wrap up when the user stops']) {
+    for (const name of named)
+      assert.ok(COMMAND_NAMES.includes(name), `"anvil ${name}" is a command`);
+    for (const rule of [
+      'Tie the work to an item',
+      'Keep the item live',
+      'Ask first',
+      'One project per session',
+      'Say where the focus is',
+      'Wrap up when the user stops',
+    ]) {
       assert.ok(rules.includes(`**${rule}`), rule);
     }
     assert.ok(rules.split('\n').length <= 30, 'short: every session pays for it');
