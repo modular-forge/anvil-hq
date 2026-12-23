@@ -26,8 +26,8 @@
     "url": "git+https://github.com/modular-forge/anvil-hq.git"
   },
   "devDependencies": {
-    "@types/node": "24.19.4",
-    "prettier": "3.10.2",
+    "@types/node": "24.19.5",
+    "prettier": "3.10.3",
     "typescript": "7.0.2"
   }
 }
